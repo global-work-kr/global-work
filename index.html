@@ -2,27 +2,36 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b35">
 <title>GLOBAL WORK</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f0f5f3;color:#173b35}
-header{background:#123b35;color:white;padding:28px 15px;text-align:center}
-h1{margin:0;font-size:30px}
-main{max-width:520px;margin:auto;padding:18px}
-.card{background:white;padding:22px;border-radius:18px;margin-bottom:16px;box-shadow:0 4px 18px #0000000d}
-input,select,button{width:100%;padding:15px;margin:7px 0;border-radius:10px;font-size:16px}
+body{margin:0;background:#f0f5f3;color:#173b35;font-family:Arial,sans-serif}
+header{background:#123b35;color:white;padding:24px;text-align:center}
+h1{margin:0;font-size:28px}
+main{max-width:680px;margin:auto;padding:16px}
+.card{background:white;padding:20px;border-radius:16px;margin-bottom:15px;box-shadow:0 3px 12px #0000000d}
+input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:9px;font-size:16px}
 input,select{border:1px solid #ccd8d3;background:white}
 button{border:0;background:#16834c;color:white;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
-.secondary{background:#245b80}
-.danger{background:#b43d35}
+.blue{background:#245b80}
 .gray{background:#64756e}
+.red{background:#b43d35}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#edf5f0;border-radius:12px;padding:16px;text-align:center}
+.stat strong{display:block;font-size:27px;margin-top:10px}
+.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.menu button{background:#e9f3ed;color:#173b35;font-size:13px;min-height:75px;padding:8px}
+.menu span{display:block;font-size:25px;margin-bottom:6px}
+.employee{border:1px solid #dce6e0;border-radius:12px;padding:14px;margin:10px 0}
+small{color:#64756e}
 [hidden]{display:none!important}
-#message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:14px}
-footer{text-align:center;font-size:12px;color:#687b73;padding:20px}
+#message{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px}
+#inviteResult{overflow-wrap:anywhere}
+footer{text-align:center;color:#64756e;padding:20px;font-size:12px}
 </style>
 </head>
 <body>
@@ -34,124 +43,155 @@ footer{text-align:center;font-size:12px;color:#687b73;padding:20px}
 <div id="message" role="status"></div>
 
 <section class="card" id="loginPage" hidden>
-<h2>환영합니다</h2>
-<label for="email">이메일</label>
+<h2>로그인</h2>
 <input id="email" type="email" autocomplete="email" placeholder="이메일">
-<label for="password">비밀번호</label>
 <input id="password" type="password" autocomplete="current-password" placeholder="비밀번호">
 <button onclick="run(login)">로그인</button>
-<button class="secondary" onclick="run(signup)">신규 회원가입</button>
-<button class="gray" onclick="run(sendReset)">비밀번호 찾기</button>
-</section>
-
-<section class="card" id="resetPage" hidden>
-<h2>새 비밀번호 설정</h2>
-<p>새로운 비밀번호를 입력하세요.</p>
-<input id="newPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)">
-<input id="confirmPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 확인">
-<button onclick="run(changePassword)">비밀번호 변경</button>
-<button class="gray" onclick="run(logout)">취소</button>
-</section>
-
-<section class="card" id="accountPage" hidden>
-<h2>회원 정보</h2>
-<p id="userEmail"></p>
-<button class="danger" onclick="run(logout)">로그아웃</button>
+<button class="blue" onclick="run(signup)">신규 회원가입</button>
+<small>로그인 상태가 자동으로 유지됩니다.</small>
 </section>
 
 <section class="card" id="setupPage" hidden>
 <h2>사업주 등록</h2>
 <input id="companyName" placeholder="회사 또는 농장 이름">
 <input id="ownerName" placeholder="사업주 이름">
-<button onclick="run(createCompany)">회사 등록하기</button>
+<button onclick="run(createCompany)">회사 등록</button>
 <hr>
 <h2>근로자 등록</h2>
-<input id="inviteCode" placeholder="사업주에게 받은 초대코드">
-<button class="secondary" onclick="run(joinCompany)">초대코드로 가입</button>
+<input id="inviteCode" placeholder="초대코드">
+<button class="blue" onclick="run(joinCompany)">초대코드로 가입</button>
 </section>
 
 <section class="card" id="dashboard" hidden>
 <h2 id="roleTitle"></h2>
-<label for="membership">근무 사업장</label>
-<select id="membership" onchange="showMembership()"></select>
-<h3 id="workplaceName"></h3>
-<p id="employeeName"></p>
-<p id="employeeRole"></p>
-<p>계정과 사업장 연결 확인 화면입니다.</p>
-<button onclick="run(refresh)">새로고침</button>
+<select id="membership" onchange="run(loadDashboard)"></select>
+<h3 id="companyTitle"></h3>
+<p id="memberName"></p>
+<div id="managerHome" hidden>
+<h3>오늘의 근무 현황</h3>
+<p id="today"></p>
+<div class="grid">
+<div class="stat">전체 직원<strong id="total">-</strong></div>
+<div class="stat">근무 중<strong id="working">-</strong></div>
+<div class="stat">퇴근 완료<strong id="finished">-</strong></div>
+<div class="stat">미출근<strong id="waiting">-</strong></div>
+</div>
+<h3>관리 메뉴</h3>
+<div class="menu">
+<button onclick="run(openEmployees)"><span>👥</span>직원 관리</button>
+<button onclick="later()"><span>▦</span>QR코드</button>
+<button onclick="later()"><span>📍</span>GPS 설정</button>
+<button onclick="run(openAttendance)"><span>📅</span>출퇴근 관리</button>
+<button onclick="later()"><span>💰</span>급여 관리</button>
+<button onclick="later()"><span>📊</span>엑셀 저장</button>
+<button onclick="later()"><span>🗓</span>휴무 관리</button>
+<button onclick="later()"><span>🔔</span>알림 관리</button>
+<button onclick="openSettings()"><span>⚙</span>환경 설정</button>
+</div>
+</div>
+<div id="workerHome" hidden>
+<p>근로자 계정 연결 완료</p>
+<button onclick="later()">QR 출퇴근</button>
+<button onclick="later()">내 급여 확인</button>
+<button class="gray" onclick="openSettings()">계정 설정</button>
+</div>
+<button class="gray" onclick="run(loadDashboard)">새로고침</button>
+</section>
+
+<section class="card" id="employeePage" hidden>
+<h2>직원 관리</h2>
+<p id="employeeCount"></p>
+<h3>신규 직원 등록</h3>
+<input id="workerName" placeholder="직원 이름">
+<select id="workerLanguage">
+<option value="ko">한국어</option>
+<option value="vi">Tiếng Việt</option>
+<option value="th">ภาษาไทย</option>
+<option value="lo">ພາສາລາວ</option>
+<option value="km">ភាសាខ្មែរ</option>
+</select>
+<input id="workerWage" type="number" min="1" step="1" placeholder="시급 (비우면 회사 기본 시급)">
+<button onclick="run(addEmployee)">직원 등록</button>
+<h3>등록된 직원</h3>
+<div id="employeeList"></div>
+<div id="inviteResult" hidden>
+<h3>직원 초대코드</h3>
+<input id="generatedCode" readonly>
+<button class="blue" onclick="run(copyInvite)">초대코드 복사</button>
+<p>유효시간 24시간</p>
+</div>
+<button class="gray" onclick="closePanels()">닫기</button>
+</section>
+
+<section class="card" id="attendancePage" hidden>
+<h2>출퇴근 현황</h2>
+<input id="attendanceDate" type="date">
+<button onclick="run(loadAttendance)">조회</button>
+<div id="attendanceList"></div>
+<button class="gray" onclick="closePanels()">닫기</button>
+</section>
+
+<section class="card" id="settingsPage" hidden>
+<h2>계정 설정</h2>
+<p id="userEmail"></p>
+<h3>비밀번호 변경</h3>
+<input id="newPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 (12자 이상)">
+<input id="confirmPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 확인">
+<button onclick="run(changePassword)">비밀번호 변경</button>
+<p><small>자동 로그인 기본 사용</small></p>
+<button class="red" onclick="run(logout)">로그아웃</button>
+<button class="gray" onclick="closePanels()">닫기</button>
+</section>
+
+<section class="card" id="accountPage" hidden>
+<button class="gray" onclick="openSettings()">내 계정 설정</button>
 </section>
 </main>
 <footer>© 2026 GLOBAL WORK</footer>
 
 <script>
-const APP_URL =
-"https://global-work-kr.github.io/global-work/";
-
-const initialHash =
-new URLSearchParams(location.hash.slice(1));
-
-let recovery =
-initialHash.get("type") === "recovery";
-
-const linkError =
-initialHash.get("error_description");
-
-const db = window.supabase.createClient(
+const APP_URL="https://global-work-kr.github.io/global-work/";
+const db=window.supabase.createClient(
 "https://ykpuxsrdgombxboaevvw.supabase.co",
-"sb_publishable_tZpWxx3iGBwdAJq17nkpAQ_aNK3Gu7z"
+"sb_publishable_tZpWxx3iGBwdAJq17nkpAQ_aNK3Gu7z",
+{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
-
-const el = id => document.getElementById(id);
-let memberships = [];
-let busy = false;
+const el=id=>document.getElementById(id);
+let memberships=[];
+let currentUser=null;
+let busy=false;
 
 function msg(text){
-el("message").textContent = text;
+el("message").textContent=text;
 }
 
 function check(result){
-if(result.error) throw result.error;
+if(result.error)throw result.error;
 return result.data;
 }
 
-function hidePages(){
-["loginPage","resetPage","accountPage",
-"setupPage","dashboard"].forEach(id=>{
-el(id).hidden = true;
-});
-}
-
 async function run(fn){
-if(busy) return;
-busy = true;
-document.querySelectorAll("button")
-.forEach(b=>b.disabled=true);
+if(busy)return;
+busy=true;
 msg("");
-try{
-await fn();
-}catch(error){
-msg("오류: "+error.message);
-}finally{
+document.querySelectorAll("button").forEach(b=>b.disabled=true);
+try{await fn()}
+catch(error){msg("오류: "+error.message)}
+finally{
 busy=false;
-document.querySelectorAll("button")
-.forEach(b=>b.disabled=false);
+document.querySelectorAll("button").forEach(b=>b.disabled=false);
 }
 }
 
 function credentials(){
 const email=el("email").value.trim();
 const password=el("password").value;
-if(!email || !password){
-throw new Error("이메일과 비밀번호를 입력하세요.");
-}
+if(!email||!password)throw new Error("이메일과 비밀번호를 입력하세요.");
 return {email,password};
 }
 
 async function login(){
-check(await db.auth.signInWithPassword(
-credentials()
-));
-recovery=false;
+check(await db.auth.signInWithPassword(credentials()));
 el("password").value="";
 await refresh();
 msg("로그인 성공");
@@ -159,206 +199,354 @@ msg("로그인 성공");
 
 async function signup(){
 const info=credentials();
-if(info.password.length<8){
-throw new Error("비밀번호는 8자 이상 입력하세요.");
-}
+if(info.password.length<12)throw new Error("비밀번호는 12자 이상 입력하세요.");
 const data=check(await db.auth.signUp({
 ...info,
 options:{emailRedirectTo:APP_URL}
 }));
 el("password").value="";
 await refresh();
-msg(data.session ?
-"회원가입 완료" :
-"이메일 인증 후 로그인해 주세요.");
+msg(data.session?"회원가입 완료":"이메일 인증 후 로그인하세요.");
 }
 
-async function sendReset(){
-const email=el("email").value.trim();
-if(!email){
-throw new Error("이메일을 먼저 입력하세요.");
-}
-check(await db.auth.resetPasswordForEmail(
-email,{redirectTo:APP_URL}
-));
-msg("등록된 이메일이라면 비밀번호 재설정 메일이 발송됩니다. 메일함을 확인하세요.");
-}
-
-function showRecovery(){
-hidePages();
-el("resetPage").hidden=false;
-msg("새 비밀번호를 설정해 주세요.");
-}
-
-async function changePassword(){
-if(!recovery){
-throw new Error("재설정 이메일을 다시 요청하세요.");
-}
-const password=el("newPassword").value;
-const confirm=el("confirmPassword").value;
-if(password.length<8){
-throw new Error("비밀번호는 8자 이상 입력하세요.");
-}
-if(password!==confirm){
-throw new Error("비밀번호가 서로 다릅니다.");
-}
-check(await db.auth.updateUser({password}));
+function closePanels(){
+["employeePage","attendancePage","settingsPage"].forEach(id=>el(id).hidden=true);
+el("generatedCode").value="";
+el("inviteResult").hidden=true;
 el("newPassword").value="";
 el("confirmPassword").value="";
-check(await db.auth.signOut());
-recovery=false;
-history.replaceState(null,"",APP_URL);
-await refresh();
-msg("비밀번호 변경 완료. 새 비밀번호로 로그인하세요.");
 }
 
 async function logout(){
+if(!confirm("로그아웃하시겠습니까?"))return;
 check(await db.auth.signOut());
-recovery=false;
 el("password").value="";
-el("newPassword").value="";
-el("confirmPassword").value="";
 el("inviteCode").value="";
 await refresh();
 msg("로그아웃 완료");
 }
 
 async function refresh(){
-const data=check(await db.auth.getSession());
-const session=data.session;
-hidePages();
-
-if(recovery && session){
-showRecovery();
-return;
-}
-
-if(recovery && !session){
-recovery=false;
-el("loginPage").hidden=false;
-msg("재설정 링크가 만료되었거나 유효하지 않습니다.");
-return;
-}
-
+closePanels();
+["loginPage","setupPage","dashboard","accountPage"].forEach(id=>el(id).hidden=true);
 memberships=[];
+currentUser=null;
 el("membership").replaceChildren();
-el("userEmail").textContent="";
-el("workplaceName").textContent="";
-el("employeeName").textContent="";
-el("employeeRole").textContent="";
+el("employeeList").replaceChildren();
+el("attendanceList").replaceChildren();
 
-if(!session){
+const data=check(await db.auth.getSession());
+if(!data.session){
 el("loginPage").hidden=false;
 return;
 }
 
+currentUser=data.session.user;
+el("userEmail").textContent=currentUser.email||"";
 el("accountPage").hidden=false;
-el("userEmail").textContent=
-session.user.email || "";
 
-memberships=check(await db
-.from("employees")
+memberships=check(await db.from("employees")
 .select("id,name,role,workplace_id")
-.eq("user_id",session.user.id)
+.eq("user_id",currentUser.id)
 .eq("active",true));
 
-if(memberships.length===0){
+if(!memberships.length){
 el("setupPage").hidden=false;
 return;
 }
 
-const ids=[...new Set(
-memberships.map(e=>e.workplace_id)
-)];
-
-const companies=check(await db
-.from("workplaces")
-.select("id,name")
+const ids=[...new Set(memberships.map(e=>e.workplace_id))];
+const companies=check(await db.from("workplaces")
+.select("id,name,hourly_wage")
 .in("id",ids));
 
 memberships=memberships.map(e=>({
 ...e,
-company:companies.find(
-c=>c.id===e.workplace_id
-)?.name || "사업장"
+company:companies.find(c=>c.id===e.workplace_id)
 }));
 
 memberships.forEach((e,i)=>{
 const option=document.createElement("option");
 option.value=String(i);
-option.textContent=e.company;
+option.textContent=e.company?.name||"사업장";
 el("membership").appendChild(option);
 });
 
 el("dashboard").hidden=false;
-showMembership();
+await loadDashboard();
 }
 
-function showMembership(){
-const e=memberships[
-Number(el("membership").value)
-];
-if(!e)return;
+function member(){
+const e=memberships[Number(el("membership").value)];
+if(!e)throw new Error("사업장을 선택하세요.");
+return e;
+}
 
-const manager=
-e.role==="owner" || e.role==="manager";
+function manager(){
+const e=member();
+if(!["owner","manager"].includes(e.role))
+throw new Error("관리자 권한이 필요합니다.");
+return e;
+}
 
-el("roleTitle").textContent=
-manager?"사업주 관리 화면":"근로자 화면";
+function today(){
+return new Intl.DateTimeFormat("sv-SE",{
+timeZone:"Asia/Seoul",
+year:"numeric",month:"2-digit",day:"2-digit"
+}).format(new Date());
+}
 
-el("workplaceName").textContent=e.company;
-el("employeeName").textContent=e.name;
-el("employeeRole").textContent=
-e.role==="owner"?"사업주":
-e.role==="manager"?"관리자":"근로자";
+async function loadDashboard(){
+closePanels();
+const e=member();
+const isManager=["owner","manager"].includes(e.role);
+el("roleTitle").textContent=isManager?"사업주 관리 화면":"근로자 화면";
+el("companyTitle").textContent=e.company?.name||"사업장";
+el("memberName").textContent=e.name;
+el("managerHome").hidden=!isManager;
+el("workerHome").hidden=isManager;
+
+if(!isManager)return;
+
+["total","working","finished","waiting"].forEach(id=>el(id).textContent="-");
+el("today").textContent=today();
+
+const employees=check(await db.from("employees")
+.select("id")
+.eq("workplace_id",e.workplace_id)
+.eq("role","worker")
+.eq("active",true));
+
+el("total").textContent=employees.length+" / 50";
+
+const rows=check(await db.rpc("get_daily_attendance_v2",{
+p_workplace_id:e.workplace_id,
+p_work_date:today()
+}));
+
+const activeIds=new Set(employees.map(x=>x.id));
+const activeRows=rows.filter(x=>activeIds.has(x.employee_id));
+
+el("working").textContent=activeRows.filter(x=>x.clock_in&&!x.clock_out).length;
+el("finished").textContent=activeRows.filter(x=>x.clock_in&&x.clock_out).length;
+el("waiting").textContent=activeRows.filter(x=>!x.clock_in&&!x.leave_type&&["waiting","not_arrived","review_required","absent_confirmed"].includes(x.attendance_status)).length;
 }
 
 async function createCompany(){
 const name=el("companyName").value.trim();
 const owner=el("ownerName").value.trim();
-
-if(!name || !owner){
-throw new Error("회사 이름과 사업주 이름을 입력하세요.");
-}
-
+if(!name||!owner)throw new Error("회사 이름과 사업주 이름을 입력하세요.");
 check(await db.rpc("register_workplace",{
-p_name:name,
-p_owner_name:owner
+p_name:name,p_owner_name:owner
 }));
-
 await refresh();
 msg("회사 등록 완료");
 }
 
 async function joinCompany(){
 const code=el("inviteCode").value.trim();
-
-if(!code){
-throw new Error("초대코드를 입력하세요.");
-}
-
-check(await db.rpc("join_employee",{
-p_code:code
-}));
-
+if(!code)throw new Error("초대코드를 입력하세요.");
+check(await db.rpc("join_employee",{p_code:code}));
 el("inviteCode").value="";
 await refresh();
 msg("근로자 등록 완료");
 }
 
-db.auth.onAuthStateChange((event,session)=>{
-if(event==="PASSWORD_RECOVERY" && session){
-recovery=true;
-showRecovery();
+function addText(parent,text){
+const p=document.createElement("p");
+p.textContent=text;
+parent.appendChild(p);
 }
+
+function addButton(parent,text,fn){
+const b=document.createElement("button");
+b.textContent=text;
+b.className="blue";
+b.disabled=busy;
+b.onclick=()=>run(fn);
+parent.appendChild(b);
+}
+
+async function openEmployees(){
+closePanels();
+manager();
+el("employeePage").hidden=false;
+await loadEmployees();
+el("employeePage").scrollIntoView({behavior:"smooth"});
+}
+
+async function loadEmployees(){
+const e=manager();
+const rows=check(await db.from("employees")
+.select("id,name,language,hourly_wage,user_id,active")
+.eq("workplace_id",e.workplace_id)
+.eq("role","worker")
+.order("name"));
+
+const active=rows.filter(x=>x.active).length;
+el("employeeCount").textContent="활성 직원 "+active+" / 50명";
+const list=el("employeeList");
+list.replaceChildren();
+
+if(!rows.length)addText(list,"등록된 직원이 없습니다.");
+
+for(const x of rows){
+const card=document.createElement("div");
+card.className="employee";
+const title=document.createElement("strong");
+title.textContent=x.name;
+card.appendChild(title);
+addText(card,"언어: "+x.language);
+addText(card,"시급: "+Number(x.hourly_wage??e.company?.hourly_wage??0).toLocaleString()+"원");
+addText(card,x.active?(x.user_id?"가입 완료":"가입 대기"):"비활성 직원");
+
+if(x.active){
+const wage=document.createElement("input");
+wage.type="number";
+wage.min="1";
+wage.step="1";
+wage.value=x.hourly_wage??e.company?.hourly_wage??"";
+card.appendChild(wage);
+
+addButton(card,"시급 변경",async()=>{
+const value=Number(wage.value);
+if(!Number.isSafeInteger(value)||value<=0)
+throw new Error("올바른 시급을 입력하세요.");
+check(await db.rpc("set_employee_wage",{
+p_employee_id:x.id,
+p_hourly_wage:value
+}));
+await loadEmployees();
+msg("시급 변경 완료");
 });
 
-run(async()=>{
-await refresh();
-if(linkError){
-msg("인증 링크 오류. 비밀번호 찾기를 다시 이용하세요.");
-}
+if(!x.user_id){
+addButton(card,"초대코드 발급",async()=>{
+const code=check(await db.rpc("create_employee_invite",{
+p_employee_id:x.id
+}));
+if(typeof code!=="string")
+throw new Error("초대코드 응답 형식 확인이 필요합니다.");
+el("generatedCode").value=code;
+el("inviteResult").hidden=false;
+el("inviteResult").scrollIntoView({behavior:"smooth"});
+msg("초대코드 발급 완료");
 });
+}
+}
+list.appendChild(card);
+}
+}
+
+async function addEmployee(){
+const e=manager();
+const name=el("workerName").value.trim();
+const raw=el("workerWage").value;
+const wage=raw===""?null:Number(raw);
+
+if(!name)throw new Error("직원 이름을 입력하세요.");
+if(wage!==null&&(!Number.isSafeInteger(wage)||wage<=0))
+throw new Error("올바른 시급을 입력하세요.");
+
+check(await db.rpc("register_employee",{
+p_workplace_id:e.workplace_id,
+p_name:name,
+p_language:el("workerLanguage").value,
+p_hourly_wage:wage
+}));
+
+el("workerName").value="";
+el("workerWage").value="";
+await loadDashboard();
+el("employeePage").hidden=false;
+await loadEmployees();
+msg("직원 등록 완료");
+}
+
+async function copyInvite(){
+await navigator.clipboard.writeText(el("generatedCode").value);
+msg("초대코드 복사 완료");
+}
+
+async function openAttendance(){
+closePanels();
+manager();
+el("attendanceDate").value=today();
+el("attendancePage").hidden=false;
+await loadAttendance();
+el("attendancePage").scrollIntoView({behavior:"smooth"});
+}
+
+function formatTime(value){
+if(!value)return "-";
+return new Date(value).toLocaleTimeString("ko-KR",{
+timeZone:"Asia/Seoul",
+hour:"2-digit",minute:"2-digit",hour12:false
+});
+}
+
+async function loadAttendance(){
+const e=manager();
+const date=el("attendanceDate").value;
+if(!date)throw new Error("날짜를 선택하세요.");
+const rows=check(await db.rpc("get_daily_attendance_v2",{
+p_workplace_id:e.workplace_id,
+p_work_date:date
+}));
+
+const labels={
+normal:"정상",working:"근무 중",
+late:"지각",early_leave:"조퇴",
+late_and_early:"지각 및 조퇴",
+waiting:"출근 대기",not_arrived:"미출근",
+missing_clock_out:"퇴근 누락",
+absent_confirmed:"결근 확정",
+review_required:"확인 필요",
+day_off:"휴무",unscheduled:"일정 미등록",
+schedule_unknown:"근무시간 확인 필요",
+record_conflict:"기록 충돌"
+};
+
+const list=el("attendanceList");
+list.replaceChildren();
+
+if(!rows.length)addText(list,"조회된 직원이 없습니다.");
+
+for(const x of rows){
+const card=document.createElement("div");
+card.className="employee";
+addText(card,x.employee_name);
+addText(card,"출근 "+formatTime(x.clock_in)+" / 퇴근 "+formatTime(x.clock_out));
+addText(card,"상태: "+(labels[x.attendance_status]||x.attendance_status));
+list.appendChild(card);
+}
+}
+
+function openSettings(){
+closePanels();
+if(!currentUser)return;
+el("settingsPage").hidden=false;
+el("settingsPage").scrollIntoView({behavior:"smooth"});
+}
+
+async function changePassword(){
+const password=el("newPassword").value;
+if(password.length<12)
+throw new Error("비밀번호는 12자 이상 입력하세요.");
+if(password!==el("confirmPassword").value)
+throw new Error("비밀번호가 일치하지 않습니다.");
+check(await db.auth.updateUser({password}));
+el("newPassword").value="";
+el("confirmPassword").value="";
+msg("비밀번호 변경 완료");
+}
+
+function later(){
+msg("아직 연결되지 않은 기능입니다. 다음 업데이트에서 추가합니다.");
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+run(refresh);
 </script>
 </body>
 </html>
