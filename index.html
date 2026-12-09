@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b35">
 <title>GLOBAL WORK</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -145,7 +148,7 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.8</footer>
+<footer>© 2026 GLOBAL WORK · V9.9</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -1588,6 +1591,11 @@ await reload();
 }
 
 run(refresh);
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+ navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('App installation:',e));
+}
 </script>
 </body>
 </html>
