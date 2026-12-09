@@ -60,6 +60,15 @@ body *{visibility:hidden}
 .gw-settings{display:flex;flex-direction:column;gap:14px}.gw-settings button{display:block;position:relative;min-height:64px;margin:0;text-align:left;background:#edf4ef;color:#173b35;touch-action:manipulation}
 #message{min-height:0}
 #scheduleSaveStatus{min-height:26px;margin:8px 0}
+
+button{min-height:65px;margin:12px 0;scroll-margin:16px}
+button:active:not(:disabled){filter:brightness(.85)}
+.menu{gap:12px}.menu button{margin:0;min-height:90px}
+.gw-settings{gap:16px}.gw-settings button{min-height:70px}
+.gw-calendar button{min-height:58px;margin:0}
+.gw-feedback{font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:0 0 8px;color:#176344}
+.gw-feedback:empty{display:none}.gw-feedback.error{color:#b43d35}
+.gw-feedback.pending{color:#64756e}
 </style>
 </head>
 <body>
@@ -74,8 +83,8 @@ body *{visibility:hidden}
 <h2>로그인</h2>
 <input id="email" type="email" autocomplete="email" placeholder="이메일">
 <input id="password" type="password" autocomplete="current-password" placeholder="비밀번호 8자리 이상">
-<button onclick="run(login)">로그인</button>
-<button class="blue" onclick="run(signup)">신규 회원가입</button>
+<button onclick="run(login,this)">로그인</button>
+<button class="blue" onclick="run(signup,this)">신규 회원가입</button>
 <small>자동 로그인 기본 적용</small>
 </section>
 
@@ -83,11 +92,11 @@ body *{visibility:hidden}
 <h2>사업주 등록</h2>
 <input id="companyName" placeholder="회사 또는 농장 이름">
 <input id="ownerName" placeholder="사업주 이름">
-<button onclick="run(createCompany)">회사 등록</button>
+<button onclick="run(createCompany,this)">회사 등록</button>
 <hr>
 <h2>근로자 가입</h2>
 <input id="inviteCode" placeholder="직원 초대코드">
-<button class="blue" onclick="run(joinCompany)">초대코드로 가입</button>
+<button class="blue" onclick="run(joinCompany,this)">초대코드로 가입</button>
 </section>
 
 <section class="card" id="dashboard" hidden>
@@ -121,19 +130,19 @@ body *{visibility:hidden}
 <h3>오늘의 출퇴근</h3>
 <p id="workerClockIn"></p>
 <p id="workerClockOut"></p>
-<button onclick="run(openWorkerAttendance)">QR 출퇴근</button>
-<button class="blue" onclick="run(openPayroll)">내 급여 확인</button>
+<button onclick="run(openWorkerAttendance,this)">QR 출퇴근</button>
+<button class="blue" onclick="run(openPayroll,this)">내 급여 확인</button>
 </div>
 
-<button class="gray" onclick="run(refresh)">새로고침</button>
+<button class="gray" onclick="run(refresh,this)">새로고침</button>
 </section>
 
 <section class="card" id="panel" hidden></section>
 <section class="card" id="accountPage" hidden>
-<button class="gray" onclick="run(openSettings)">내 계정 설정</button>
+<button class="gray" onclick="run(openSettings,this)">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.4</footer>
+<footer>© 2026 GLOBAL WORK · V9.5</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -163,9 +172,23 @@ clean.searchParams.delete("qr");
 history.replaceState(null,"",clean.href);
 }
 
+let actionButton=null, actionLabel="", actionNotice=null;
+function koreanError(e){
+const raw=e?.message||String(e);
+const translations={"Attendance already exists":"해당 날짜에 이미 출퇴근 기록이 있습니다.","Access denied":"접근 권한이 없습니다.","Failed to fetch":"서버 연결에 실패했습니다. 인터넷 연결을 확인하세요."};
+return translations[raw]||raw;
+}
 function msg(value){
+if(actionButton && value){
+let target=actionButton.isConnected?actionButton:[...panel.querySelectorAll("button")].find(b=>b.textContent===actionLabel);
+if(target){
+let n=target.nextElementSibling;
+if(!n?.classList.contains("gw-feedback")){n=document.createElement("div");n.className="gw-feedback";n.setAttribute("role","status");target.after(n);}
+n.className="gw-feedback"+(value.startsWith("오류:")?" error":"");n.textContent=value;actionNotice=n;return;
+}
+if(!panel.hidden){const n=document.createElement("div");n.className="gw-feedback"+(value.startsWith("오류:")?" error":"");n.setAttribute("role","status");n.textContent=value;panel.appendChild(n);actionNotice=n;return;}
+}
 el("message").textContent=value;
-if(value && panel.hidden)window.scrollTo({top:0,behavior:"instant"});
 }
 
 function check(r){
@@ -177,18 +200,24 @@ async function rpc(name,args){
 return check(await db.rpc(name,args));
 }
 
-async function run(fn){
+async function run(fn,source=null){
 if(busy)return;
 busy=true;
+actionButton=source;actionLabel=source?.textContent||"";actionNotice=null;
 msg("");
+if(source && /저장|등록|변경|처리|삭제|취소|수정 완료/.test(actionLabel)){
+msg("처리 중...");if(actionNotice)actionNotice.classList.add("pending");
+}
 document.querySelectorAll("button").forEach(b=>b.disabled=true);
 el("membership").disabled=true;
 
 try{
 await fn();
 }catch(e){
-msg("오류: "+(e.message||String(e)));
+msg("오류: "+koreanError(e));
 }finally{
+if(actionNotice?.classList.contains("pending"))actionNotice.remove();
+actionButton=null;actionNotice=null;actionLabel="";
 busy=false;
 document.querySelectorAll("button").forEach(b=>b.disabled=false);
 el("membership").disabled=false;
@@ -208,7 +237,7 @@ b.type="button";
 b.textContent=label;
 b.className=color;
 b.disabled=busy;
-b.onclick=()=>run(fn);
+b.onclick=()=>run(fn,b);
 parent.appendChild(b);
 return b;
 }
@@ -928,15 +957,7 @@ wage.min="1";
 previewPay(panel,{value:today()},start,end,rest,wage);
 text(panel,"기존 직원의 개별 시급과 과거 기록은 유지됩니다.","small");
 
-const saveStatus=text(panel,"","p");
-saveStatus.id="scheduleSaveStatus";
-saveStatus.setAttribute("role","status");
-saveStatus.style.color="#176344";
-for(const input of [start,end,rest,wage])input.addEventListener("input",()=>{saveStatus.textContent="";});
 button(panel,"근무시간 설정 저장",async()=>{
-const savedScroll=window.scrollY;
-saveStatus.textContent="저장 중...";
-try {
 await rpc("set_workplace_schedule",{
 p_workplace_id:e.workplace_id,
 p_start_time:timeValue(start.value),
@@ -944,13 +965,7 @@ p_end_time:timeValue(end.value),
 p_break_minutes:integer(rest),
 p_hourly_wage:integer(wage,1)
 });
-
-saveStatus.textContent="✓ 근무시간 설정 저장 완료";
-} catch(err) {
-saveStatus.textContent="저장 실패: "+(err.message||String(err));
-} finally {
-window.scrollTo({top:savedScroll,behavior:"instant"});
-}
+msg("✓ 근무시간 설정 저장 완료");
 });
 
 button(panel,"내 계정 설정",openSettings,"blue");
@@ -1139,7 +1154,6 @@ p_break_minutes:integer(rest),
 p_reason:reason.value.trim()
 });
 
-await openAttendance(r.work_date);
 msg("출퇴근 수정 완료");
 });
 
@@ -1205,7 +1219,6 @@ p_end_time:timeValue(end.value),
 p_reason:reason.value.trim()
 });
 
-await openAttendance(date.value);
 msg("수동 출퇴근 등록 완료");
 });
 
@@ -1519,9 +1532,9 @@ if(!name.value.trim())throw new Error("일정 제목을 입력하세요.");
 const values={event_date:date,event_time:time.value.trim()?timeValue(time.value):null,event_type:type.value,title:name.value.trim(),note:note.value.trim()||null};
 if(item)check(await db.from("calendar_events").update(values).eq("id",item.id).eq("workplace_id",e.workplace_id).select("id").single());
 else check(await db.from("calendar_events").insert({...values,workplace_id:e.workplace_id}).select("id").single());
-await reload();msg("일정 저장 완료");
+await reload();actionLabel="＋ 새 일정 등록";msg("일정 저장 완료");
 });
-button(form,"취소",async()=>form.replaceChildren(),"gray");form.scrollIntoView({behavior:"smooth"});
+button(form,"취소",async()=>form.replaceChildren(),"gray");form.scrollIntoView({behavior:"instant"});
 }
 }
 await reload();
