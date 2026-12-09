@@ -58,6 +58,8 @@ body *{visibility:hidden}
 .gw-month{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;gap:8px}
 .gw-note{width:100%;min-height:100px;padding:12px;border:1px solid #b8ccc2;border-radius:10px;font:inherit}
 .gw-settings{display:flex;flex-direction:column;gap:14px}.gw-settings button{display:block;position:relative;min-height:64px;margin:0;text-align:left;background:#edf4ef;color:#173b35;touch-action:manipulation}
+#message{min-height:0}
+#scheduleSaveStatus{min-height:26px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -131,7 +133,7 @@ body *{visibility:hidden}
 <button class="gray" onclick="run(openSettings)">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.3</footer>
+<footer>© 2026 GLOBAL WORK · V9.4</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -163,7 +165,7 @@ history.replaceState(null,"",clean.href);
 
 function msg(value){
 el("message").textContent=value;
-if(value)window.scrollTo({top:0,behavior:"smooth"});
+if(value && panel.hidden)window.scrollTo({top:0,behavior:"instant"});
 }
 
 function check(r){
@@ -202,6 +204,7 @@ return n;
 
 function button(parent,label,fn,color=""){
 const b=document.createElement("button");
+b.type="button";
 b.textContent=label;
 b.className=color;
 b.disabled=busy;
@@ -926,11 +929,14 @@ previewPay(panel,{value:today()},start,end,rest,wage);
 text(panel,"기존 직원의 개별 시급과 과거 기록은 유지됩니다.","small");
 
 const saveStatus=text(panel,"","p");
+saveStatus.id="scheduleSaveStatus";
 saveStatus.setAttribute("role","status");
 saveStatus.style.color="#176344";
 for(const input of [start,end,rest,wage])input.addEventListener("input",()=>{saveStatus.textContent="";});
 button(panel,"근무시간 설정 저장",async()=>{
-saveStatus.textContent="";
+const savedScroll=window.scrollY;
+saveStatus.textContent="저장 중...";
+try {
 await rpc("set_workplace_schedule",{
 p_workplace_id:e.workplace_id,
 p_start_time:timeValue(start.value),
@@ -940,6 +946,11 @@ p_hourly_wage:integer(wage,1)
 });
 
 saveStatus.textContent="✓ 근무시간 설정 저장 완료";
+} catch(err) {
+saveStatus.textContent="저장 실패: "+(err.message||String(err));
+} finally {
+window.scrollTo({top:savedScroll,behavior:"instant"});
+}
 });
 
 button(panel,"내 계정 설정",openSettings,"blue");
