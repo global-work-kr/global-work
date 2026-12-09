@@ -39,7 +39,7 @@ small{color:#64756e}
 #qrBox canvas,#qrBox img{max-width:100%;height:auto}
 footer{text-align:center;color:#64756e;padding:20px}
 @media(max-width:400px){
-.menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+.menu{grid-template-columns:repeat(3,minmax(0,1fr))}
 .card{padding:14px}
 }
 @media print{
@@ -47,6 +47,17 @@ body *{visibility:hidden}
 #qrPrint,#qrPrint *{visibility:visible}
 #qrPrint{position:absolute;left:0;top:0;width:100%;text-align:center}
 }
+
+.menu button{min-width:0;overflow-wrap:anywhere;margin:0;padding:8px 3px}
+.gw-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.gw-calendar button{min-width:0;min-height:58px;margin:0;padding:3px 0;background:#edf4ef;color:#173b35;font-size:14px}
+.gw-calendar small{display:block;font-size:10px;color:inherit;overflow-wrap:anywhere}
+.gw-calendar .sun{color:#b43d35}.gw-calendar .sat{color:#245b80}
+.gw-calendar .selected{background:#176344;color:white}
+.gw-calendar .current{outline:2px solid #16834c;outline-offset:-2px}
+.gw-month{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;gap:8px}
+.gw-note{width:100%;min-height:100px;padding:12px;border:1px solid #b8ccc2;border-radius:10px;font:inherit}
+.gw-settings button{text-align:left;background:#edf4ef;color:#173b35}
 </style>
 </head>
 <body>
@@ -97,15 +108,10 @@ body *{visibility:hidden}
 <div class="menu">
 <button onclick="run(openEmployees)"><span>👥</span>입사·퇴사 관리</button>
 <button onclick="run(openQR)"><span>▦</span>고정 QR코드</button>
-<button onclick="run(openGPS)"><span>📍</span>GPS 설정</button>
-<button onclick="run(openAttendance)"><span>📅</span>출퇴근 관리</button>
+<button onclick="run(openAttendance)"><span>🕒</span>출퇴근 관리</button>
 <button onclick="run(openPayroll)"><span>💰</span>급여 관리</button>
-<button onclick="run(openPayroll)"><span>📊</span>엑셀 저장</button>
-<button onclick="run(openCalendar)"><span>🗓</span>휴무 관리</button>
-<button onclick="run(openNotifications)"><span>🔔</span>알림 관리</button>
-<button onclick="run(openSchedule)"><span>⚙</span>환경 설정</button>
-<button onclick="run(openManual)"><span>✏</span>수동 출퇴근</button>
-<button onclick="run(openEditHistory)"><span>📋</span>수정 이력</button>
+<button onclick="run(openCalendar)"><span>📅</span>캘린더</button>
+<button onclick="run(openManagerSettings)"><span>⚙</span>설정</button>
 </div>
 </div>
 
@@ -125,7 +131,7 @@ body *{visibility:hidden}
 <button class="gray" onclick="run(openSettings)">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.0</footer>
+<footer>© 2026 GLOBAL WORK · V9.1</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -456,6 +462,7 @@ el("roleTitle").textContent=admin?"사업주 관리 화면":"근로자 화면";
 el("companyTitle").textContent=e.company?.name||"사업장";
 el("memberName").textContent=e.name;
 el("managerHome").hidden=!admin;
+el("accountPage").hidden=admin;
 el("workerHome").hidden=admin;
 
 if(!admin){
@@ -1102,8 +1109,8 @@ if(!confirm("출퇴근 기록을 수정하시겠습니까?"))return;
 
 await rpc("edit_attendance",{
 p_attendance_id:r.id,
-p_clock_in:stamp(r.work_date,cin.value),
-p_clock_out:stamp(r.work_date,cout.value),
+p_clock_in:cin.value===clock(r.clock_in).replace(":","")?r.clock_in:stamp(r.work_date,cin.value),
+p_clock_out:cout.value===clock(r.clock_out).replace(":","")?r.clock_out:stamp(r.work_date,cout.value),
 p_break_minutes:integer(rest),
 p_reason:reason.value.trim()
 });
@@ -1230,11 +1237,11 @@ closeButton();
 await show();
 }
 
-async function openCalendar(){
+async function openLeaveCalendar(selectedDate){
 const e=manager();
 openPanel("휴무 및 휴가 관리");
 
-const date=field(panel,"날짜","date",today());
+const date=field(panel,"날짜","date",selectedDate||today());
 const type=choice(panel,"사업장 일정",[
 ["work","근무일"],
 ["off","휴무일"],
@@ -1389,6 +1396,108 @@ msg("비밀번호 변경 완료");
 text(panel,"자동 로그인 기본 사용");
 button(panel,"로그아웃",logout,"red");
 closeButton();
+}
+
+
+async function openManagerSettings(){
+manager();openPanel("설정");
+const list=document.createElement("div");list.className="gw-settings";panel.appendChild(list);
+for(const [label,fn] of [
+["GPS 위치 설정",openGPS],["근무시간 · 휴게시간 · 기본 시급",openSchedule],
+["엑셀 다운로드",openPayroll],["수동 출퇴근 등록",openManual],
+["출퇴근 수정 이력",openEditHistory],["알림 관리",openNotifications],
+["내 계정 및 비밀번호",openSettings],["로그아웃",logout]
+])button(list,label,()=>fn());
+closeButton();
+}
+function calendarKey(y,m,d){
+return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function calendarMonth(y,m){
+return {offset:new Date(Date.UTC(y,m,1)).getUTCDay(),count:new Date(Date.UTC(y,m+1,0)).getUTCDate()};
+}
+async function openCalendar(){
+const e=manager();openPanel("캘린더");
+const t=today().split("-").map(Number);
+let year=t[0],month=t[1]-1,selected=today(),events=[],workdays=[];
+const types={general:"일반 일정",farm:"농장 작업",meeting:"회의",delivery:"배송",other:"기타"};
+const nav=document.createElement("div");nav.className="gw-month";panel.appendChild(nav);
+button(nav,"◀",()=>move(-1));
+const title=text(nav,"","h3");
+button(nav,"▶",()=>move(1));
+button(panel,"오늘",async()=>{const a=today().split("-").map(Number);year=a[0];month=a[1]-1;selected=today();await reload();},"gray");
+const grid=document.createElement("div");grid.className="gw-calendar";panel.appendChild(grid);
+const detail=document.createElement("div");panel.appendChild(detail);
+closeButton();
+async function move(n){
+const d=new Date(Date.UTC(year,month+n,1));year=d.getUTCFullYear();month=d.getUTCMonth();selected=calendarKey(year,month,1);await reload();
+}
+async function reload(){
+const first=calendarKey(year,month,1),next=new Date(Date.UTC(year,month+1,1)),last=calendarKey(next.getUTCFullYear(),next.getUTCMonth(),1);
+const all=[];
+for(let offset=0;;offset+=500){
+const batch=check(await db.from("calendar_events").select("id,event_date,event_time,event_type,title,note").eq("workplace_id",e.workplace_id).gte("event_date",first).lt("event_date",last).order("event_date").order("event_time").order("id").range(offset,offset+499));
+all.push(...batch);if(batch.length<500)break;
+}
+const days=check(await db.from("workplace_calendar").select("work_date,day_type,note").eq("workplace_id",e.workplace_id).gte("work_date",first).lt("work_date",last));
+events=all;workdays=days;draw();showDetail();
+}
+function draw(){
+title.textContent=year+"년 "+(month+1)+"월";grid.replaceChildren();
+["일","월","화","수","목","금","토"].forEach((v,i)=>{const n=text(grid,v,"strong");n.style.textAlign="center";if(i===0)n.className="sun";if(i===6)n.className="sat";});
+const {offset,count}=calendarMonth(year,month);
+for(let i=0;i<offset;i++)grid.appendChild(document.createElement("div"));
+for(let d=1;d<=count;d++){
+const key=calendarKey(year,month,d),weekday=(offset+d-1)%7;
+const b=button(grid,String(d),async()=>{selected=key;draw();showDetail();});
+if(weekday===0)b.classList.add("sun");if(weekday===6)b.classList.add("sat");
+if(key===today())b.classList.add("current");if(key===selected)b.classList.add("selected");
+const work=workdays.find(x=>x.work_date===key);
+if(work)text(b,work.day_type==="work"?"근무":"휴무","small");
+const count=events.filter(x=>x.event_date===key).length;
+if(count)text(b,"● "+count+"건","small");
+b.setAttribute("aria-label",key+" 일정 "+count+"건");
+}
+}
+function showDetail(){
+detail.replaceChildren();const date=selected;
+text(detail,date+" 일정","h3");
+const work=workdays.find(x=>x.work_date===date);
+text(detail,"근무 구분: "+(work?.day_type==="work"?"근무일":work?.day_type==="off"?"휴무일":"미등록"));
+button(detail,"근무일 · 휴무일 · 직원 휴가 설정",()=>openLeaveCalendar(date),"blue");
+const form=document.createElement("div");
+button(detail,"＋ 새 일정 등록",async()=>showForm(null));
+const items=events.filter(x=>x.event_date===date);
+if(!items.length)text(detail,"등록된 일정이 없습니다.");
+for(const item of items){
+const c=card(detail);text(c,item.title,"strong");
+text(c,(types[item.event_type]||"기타")+" · "+(item.event_time?.slice(0,5)||"시간 미지정"));
+if(item.note){const n=text(c,item.note);n.style.whiteSpace="pre-wrap";n.style.overflowWrap="anywhere";}
+button(c,"일정 수정",async()=>showForm(item),"blue");
+button(c,"일정 삭제",async()=>{
+if(!confirm("이 일정을 삭제하시겠습니까?"))return;
+check(await db.from("calendar_events").delete().eq("id",item.id).eq("workplace_id",e.workplace_id).select("id").single());
+await reload();msg("일정 삭제 완료");
+},"red");
+}
+detail.appendChild(form);
+function showForm(item){
+form.replaceChildren();text(form,item?"일정 수정":"새 일정 등록","h3");text(form,date);
+const name=field(form,"일정 제목","text",item?.title||"");name.maxLength=100;
+const type=choice(form,"일정 종류",Object.entries(types));type.value=item?.event_type||"general";
+const time=timeField(form,"일정 시간 (선택, 예: 0700)",item?.event_time||"");
+const label=text(form,"일정 내용","label");const note=document.createElement("textarea");note.className="gw-note";note.maxLength=2000;note.value=item?.note||"";label.appendChild(note);
+button(form,"일정 저장",async()=>{
+if(!name.value.trim())throw new Error("일정 제목을 입력하세요.");
+const values={event_date:date,event_time:time.value.trim()?timeValue(time.value):null,event_type:type.value,title:name.value.trim(),note:note.value.trim()||null};
+if(item)check(await db.from("calendar_events").update(values).eq("id",item.id).eq("workplace_id",e.workplace_id).select("id").single());
+else check(await db.from("calendar_events").insert({...values,workplace_id:e.workplace_id}).select("id").single());
+await reload();msg("일정 저장 완료");
+});
+button(form,"취소",async()=>form.replaceChildren(),"gray");form.scrollIntoView({behavior:"smooth"});
+}
+}
+await reload();
 }
 
 run(refresh);
