@@ -7,13 +7,14 @@
 <title>GLOBAL WORK</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f0f5f3;color:#173b35;font-family:Arial,sans-serif}
 header{background:#123b35;color:white;padding:24px;text-align:center}
 h1{margin:0;font-size:28px}
 main{max-width:680px;margin:auto;padding:16px}
-.card{background:white;padding:20px;border-radius:16px;margin-bottom:15px;box-shadow:0 3px 12px #0000000d}
+.card{background:white;padding:20px;border-radius:16px;margin-bottom:15px}
 input,select,button{width:100%;padding:14px;margin:6px 0;border-radius:10px;font-size:16px}
 input,select{border:1px solid #ccd8d3;background:white}
 button{border:0;background:#16834c;color:white;font-weight:bold;cursor:pointer}
@@ -23,18 +24,18 @@ button:disabled{opacity:.5}
 .red{background:#b43d35}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .stat{background:#e8f3ed;border-radius:12px;padding:16px;text-align:center}
-.stat strong{display:block;font-size:27px;margin-top:10px}
+.stat strong{display:block;font-size:26px;margin-top:10px}
 .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .menu button{background:#e8f3ed;color:#173b35;font-size:13px;min-height:85px;padding:8px}
 .menu span{display:block;font-size:25px;margin-bottom:6px}
 .employee{border:1px solid #dce6e0;border-radius:12px;padding:14px;margin:10px 0}
-small{color:#64756e}
 [hidden]{display:none!important}
-#message{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px}
-#message:not(:empty){background:white;border-radius:10px;margin-bottom:12px}
-#qrBox{background:white;padding:16px;width:fit-content;max-width:100%;margin:20px auto}
+small{color:#64756e}
+#message{white-space:pre-wrap;overflow-wrap:anywhere}
+#message:not(:empty){background:white;padding:14px;border-radius:10px;margin-bottom:12px}
+#qrBox{width:fit-content;max-width:100%;padding:15px;margin:auto;background:white}
 #qrBox canvas,#qrBox img{max-width:100%;height:auto}
-footer{text-align:center;color:#64756e;padding:20px;font-size:12px}
+footer{text-align:center;color:#64756e;padding:20px}
 @media print{
 body *{visibility:hidden}
 #qrPrint,#qrPrint *{visibility:visible}
@@ -48,22 +49,15 @@ body *{visibility:hidden}
 <p>글로벌 출퇴근 · 급여 관리</p>
 </header>
 <main>
-
 <div id="message" role="status"></div>
-
 <section class="card" id="loginPage" hidden>
 <h2>로그인</h2>
 <input id="email" type="email" autocomplete="email" placeholder="이메일">
 <input id="password" type="password" autocomplete="current-password" placeholder="비밀번호 8자리 이상">
-<label>
-<input type="checkbox" style="width:auto" onchange="el('password').type=this.checked?'text':'password'">
-비밀번호 보기
-</label>
 <button onclick="run(login)">로그인</button>
 <button class="blue" onclick="run(signup)">신규 회원가입</button>
-<small>로그인 상태가 자동으로 유지됩니다.</small>
+<small>자동 로그인 기본 적용</small>
 </section>
-
 <section class="card" id="setupPage" hidden>
 <h2>사업주 등록</h2>
 <input id="companyName" placeholder="회사 또는 농장 이름">
@@ -71,16 +65,14 @@ body *{visibility:hidden}
 <button onclick="run(createCompany)">회사 등록</button>
 <hr>
 <h2>근로자 가입</h2>
-<input id="inviteCode" placeholder="사업주에게 받은 초대코드">
+<input id="inviteCode" placeholder="직원 초대코드">
 <button class="blue" onclick="run(joinCompany)">초대코드로 가입</button>
 </section>
-
 <section class="card" id="dashboard" hidden>
 <h2 id="roleTitle"></h2>
 <select id="membership" onchange="run(loadDashboard)"></select>
 <h3 id="companyTitle"></h3>
 <p id="memberName"></p>
-
 <div id="managerHome" hidden>
 <h3>오늘의 근무 현황</h3>
 <p id="today"></p>
@@ -90,165 +82,50 @@ body *{visibility:hidden}
 <div class="stat">퇴근 완료<strong id="finished">-</strong></div>
 <div class="stat">미출근<strong id="waiting">-</strong></div>
 </div>
-
 <h3>관리 메뉴</h3>
 <div class="menu">
 <button onclick="run(openEmployees)"><span>👥</span>입사·퇴사 관리</button>
 <button onclick="run(openQR)"><span>▦</span>고정 QR코드</button>
 <button onclick="run(openGPS)"><span>📍</span>GPS 설정</button>
 <button onclick="run(openAttendance)"><span>📅</span>출퇴근 관리</button>
-<button onclick="later()"><span>💰</span>급여 관리</button>
-<button onclick="later()"><span>📊</span>엑셀 저장</button>
+<button onclick="run(openPayroll)"><span>💰</span>급여 관리</button>
+<button onclick="run(openPayroll)"><span>📊</span>엑셀 저장</button>
 <button onclick="later()"><span>🗓</span>휴무 관리</button>
 <button onclick="later()"><span>🔔</span>알림 관리</button>
-<button onclick="openSettings()"><span>⚙</span>환경 설정</button>
+<button onclick="run(openSchedule)"><span>⚙</span>환경 설정</button>
 </div>
 </div>
-
 <div id="workerHome" hidden>
 <h3>오늘의 출퇴근</h3>
 <p id="workerClockIn"></p>
 <p id="workerClockOut"></p>
 <button onclick="run(openWorkerAttendance)">QR 출퇴근</button>
-<button onclick="later()">내 급여 확인</button>
-<button class="gray" onclick="openSettings()">계정 설정</button>
+<button class="blue" onclick="run(openPayroll)">내 급여 확인</button>
 </div>
-
 <button class="gray" onclick="run(loadDashboard)">새로고침</button>
 </section>
-
-<section class="card" id="employeePage" hidden>
-<h2>입사·퇴사 관리</h2>
-<div class="grid">
-<div class="stat">재직 직원<strong id="activeCount">0</strong></div>
-<div class="stat">퇴사 직원<strong id="inactiveCount">0</strong></div>
-</div>
-
-<h3>신규 직원 입사 등록</h3>
-<input id="workerName" placeholder="직원 이름">
-<select id="workerLanguage">
-<option value="ko">한국어</option>
-<option value="vi">Tiếng Việt</option>
-<option value="th">ภาษาไทย</option>
-<option value="lo">ພາສາລາວ</option>
-<option value="km">ភាសាខ្មែរ</option>
-</select>
-<input id="workerWage" type="number" min="1" step="1" placeholder="시급 (비우면 회사 기본 시급)">
-<button onclick="run(addEmployee)">＋ 신규 입사 등록</button>
-
-<h3>재직 직원</h3>
-<div id="activeList"></div>
-<h3>퇴사 직원</h3>
-<div id="inactiveList"></div>
-
-<div id="inviteResult" hidden>
-<h3>직원 초대코드</h3>
-<input id="generatedCode" readonly>
-<button class="blue" onclick="run(copyInvite)">초대코드 복사</button>
-<p>유효시간 24시간 · 1회 사용</p>
-</div>
-
-<button class="gray" onclick="closePanels()">닫기</button>
-</section>
-
-<section class="card" id="historyPage" hidden>
-<h2>입사·퇴사 이력</h2>
-<div id="historyList"></div>
-<button class="gray" onclick="run(openEmployees)">직원 관리 돌아가기</button>
-</section>
-
-<section class="card" id="qrPage" hidden>
-<div id="qrPrint">
-<h2>GLOBAL WORK</h2>
-<h2 id="qrCompany"></h2>
-<h3>출퇴근 전용 고정 QR코드</h3>
-<div id="qrBox"></div>
-<p>휴대폰 카메라로 QR코드를 찍어주세요.</p>
-<p>GPS 인증 반경 50m</p>
-</div>
-<button onclick="run(saveQR)">QR코드 이미지 저장</button>
-<button class="blue" onclick="window.print()">QR코드 인쇄</button>
-<button class="gray" onclick="closePanels()">닫기</button>
-</section>
-
-<section class="card" id="gpsPage" hidden>
-<h2>사업장 GPS 설정</h2>
-<p id="gpsCompany"></p>
-<p id="gpsLocation"></p>
-<p>허용 반경: 50m</p>
-<button onclick="run(saveGPS)">현재 위치를 사업장으로 등록</button>
-<small>실제 출퇴근할 장소에서 등록하세요.</small>
-<button class="gray" onclick="closePanels()">닫기</button>
-</section>
-
-<section class="card" id="workerAttendancePage" hidden>
-<h2>QR · GPS 출퇴근</h2>
-<h3 id="attendanceCompany"></h3>
-<p id="qrStatus"></p>
-<p id="clockInStatus"></p>
-<p id="clockOutStatus"></p>
-<button id="clockInButton" onclick="run(()=>submitAttendance('in'))" hidden>출근하기</button>
-<button id="clockOutButton" class="red" onclick="run(()=>submitAttendance('out'))" hidden>퇴근하기</button>
-<button class="gray" onclick="closePanels()">닫기</button>
-</section>
-
-<section class="card" id="attendancePage" hidden>
-<h2>출퇴근 현황</h2>
-<input id="attendanceDate" type="date">
-<button onclick="run(loadAttendance)">조회</button>
-<div id="attendanceList"></div>
-<button class="gray" onclick="closePanels()">닫기</button>
-</section>
-
-<section class="card" id="settingsPage" hidden>
-<h2>계정 설정</h2>
-<p id="userEmail"></p>
-<h3>비밀번호 변경</h3>
-<input id="newPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 8자리 이상">
-<input id="confirmPassword" type="password" autocomplete="new-password" placeholder="새 비밀번호 확인">
-<button onclick="run(changePassword)">비밀번호 변경</button>
-<p><small>자동 로그인 기본 사용</small></p>
-<button class="red" onclick="run(logout)">로그아웃</button>
-<button class="gray" onclick="closePanels()">닫기</button>
-</section>
-
+<section class="card" id="panel" hidden></section>
 <section class="card" id="accountPage" hidden>
-<button class="gray" onclick="openSettings()">내 계정 설정</button>
+<button class="gray" onclick="run(openSettings)">내 계정 설정</button>
 </section>
-
 </main>
-<footer>© 2026 GLOBAL WORK</footer>
-
+<footer>© 2026 GLOBAL WORK · V8.1</footer>
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
-
+const el=id=>document.getElementById(id);
 const db=window.supabase.createClient(
 "https://ykpuxsrdgombxboaevvw.supabase.co",
 "sb_publishable_tZpWxx3iGBwdAJq17nkpAQ_aNK3Gu7z",
-{auth:{
-persistSession:true,
-autoRefreshToken:true,
-detectSessionInUrl:true
-}}
+{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
-
-const el=id=>document.getElementById(id);
 let memberships=[];
 let currentUser=null;
 let busy=false;
-let qrCompanyData=null;
 let workerToken=null;
-
-const languages={
-ko:"한국어",
-vi:"베트남어",
-th:"태국어",
-lo:"라오스어",
-km:"캄보디아어"
-};
+const panel=el("panel");
+const langs={ko:"한국어",vi:"베트남어",th:"태국어",lo:"라오스어",km:"캄보디아어"};
 
 const incomingQR=new URLSearchParams(location.search).get("qr");
-
 if(incomingQR&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(incomingQR)){
 sessionStorage.setItem("gw_attendance_qr",incomingQR);
 const clean=new URL(location.href);
@@ -261,9 +138,13 @@ el("message").textContent=text;
 if(text)window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function check(result){
-if(result.error)throw result.error;
-return result.data;
+function check(r){
+if(r.error)throw r.error;
+return r.data;
+}
+
+async function rpc(name,args){
+return check(await db.rpc(name,args));
 }
 
 async function run(fn){
@@ -272,24 +153,118 @@ busy=true;
 msg("");
 document.querySelectorAll("button").forEach(b=>b.disabled=true);
 el("membership").disabled=true;
-
-try{
-await fn();
-}catch(error){
-msg("오류: "+error.message);
-}finally{
+try{await fn()}
+catch(e){msg("오류: "+(e.message||String(e)))}
+finally{
 busy=false;
 document.querySelectorAll("button").forEach(b=>b.disabled=false);
 el("membership").disabled=false;
 }
 }
 
+function text(parent,value,tag="p"){
+const n=document.createElement(tag);
+n.textContent=value;
+parent.appendChild(n);
+return n;
+}
+
+function button(parent,label,fn,color=""){
+const b=document.createElement("button");
+b.textContent=label;
+b.className=color;
+b.disabled=busy;
+b.onclick=()=>run(fn);
+parent.appendChild(b);
+return b;
+}
+
+function field(parent,label,type,value=""){
+text(parent,label,"label");
+const i=document.createElement("input");
+i.type=type;
+i.value=value??"";
+parent.appendChild(i);
+return i;
+}
+
+function card(parent){
+const c=document.createElement("div");
+c.className="employee";
+parent.appendChild(c);
+return c;
+}
+
+function closePanel(){
+panel.hidden=true;
+panel.replaceChildren();
+workerToken=null;
+}
+
+function openPanel(title){
+closePanel();
+panel.hidden=false;
+text(panel,title,"h2");
+panel.scrollIntoView({behavior:"smooth"});
+return panel;
+}
+
+function closeButton(){
+button(panel,"닫기",async()=>closePanel(),"gray");
+}
+
+function today(){
+return new Intl.DateTimeFormat("sv-SE",{
+timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"
+}).format(new Date());
+}
+
+function clock(v,seconds=false){
+if(!v)return "";
+return new Intl.DateTimeFormat("en-GB",{
+timeZone:"Asia/Seoul",
+hour:"2-digit",minute:"2-digit",
+...(seconds?{second:"2-digit"}:{}),
+hourCycle:"h23"
+}).format(new Date(v));
+}
+
+function stamp(date,time){
+return time?date+"T"+time+(time.length===5?":00":"")+"+09:00":null;
+}
+
+function won(v){
+return v==null?"확인 필요":Number(v).toLocaleString("ko-KR")+"원";
+}
+
+function hours(v){
+const n=Number(v||0);
+return Math.floor(n/60)+"시간 "+n%60+"분";
+}
+
+function integer(input,min=0){
+if(input.value==="")throw new Error("숫자를 입력하세요.");
+const n=Number(input.value);
+if(!Number.isSafeInteger(n)||n<min)throw new Error("숫자 범위를 확인하세요.");
+return n;
+}
+
+function member(){
+const e=memberships[Number(el("membership").value)];
+if(!e)throw new Error("사업장을 선택하세요.");
+return e;
+}
+
+function manager(){
+const e=member();
+if(!["owner","manager"].includes(e.role))throw new Error("관리자 권한이 필요합니다.");
+return e;
+}
+
 function credentials(){
 const email=el("email").value.trim();
 const password=el("password").value;
-if(!email||!password){
-throw new Error("이메일과 비밀번호를 입력하세요.");
-}
+if(!email||!password)throw new Error("이메일과 비밀번호를 입력하세요.");
 return {email,password};
 }
 
@@ -302,83 +277,39 @@ msg("로그인 성공");
 
 async function signup(){
 const info=credentials();
-
-if(info.password.length<8){
-throw new Error("비밀번호는 8자리 이상 입력하세요.");
-}
-
+if(info.password.length<8)throw new Error("비밀번호는 8자리 이상 입력하세요.");
 const data=check(await db.auth.signUp({
-...info,
-options:{emailRedirectTo:APP_URL}
+...info,options:{emailRedirectTo:APP_URL}
 }));
-
 el("password").value="";
 await refresh();
-
-msg(data.session?
-"회원가입 완료":
-"이메일 인증 후 로그인하세요.");
-}
-
-function closePanels(){
-[
-"employeePage",
-"historyPage",
-"qrPage",
-"gpsPage",
-"workerAttendancePage",
-"attendancePage",
-"settingsPage"
-].forEach(id=>el(id).hidden=true);
-
-el("generatedCode").value="";
-el("inviteResult").hidden=true;
-el("newPassword").value="";
-el("confirmPassword").value="";
-el("qrBox").replaceChildren();
-el("historyList").replaceChildren();
-workerToken=null;
-qrCompanyData=null;
-}
-
-function openPanel(id){
-closePanels();
-el(id).hidden=false;
-el(id).scrollIntoView({behavior:"smooth"});
+msg(data.session?"회원가입 완료":"이메일 인증 후 로그인하세요.");
 }
 
 async function logout(){
 if(!confirm("로그아웃하시겠습니까?"))return;
 check(await db.auth.signOut());
 sessionStorage.removeItem("gw_attendance_qr");
-el("password").value="";
 el("inviteCode").value="";
+el("password").value="";
 await refresh();
 msg("로그아웃 완료");
 }
 
 async function refresh(){
-closePanels();
-
-["loginPage","setupPage","dashboard","accountPage"]
-.forEach(id=>el(id).hidden=true);
-
+closePanel();
+["loginPage","setupPage","dashboard","accountPage"].forEach(id=>el(id).hidden=true);
 memberships=[];
 currentUser=null;
 el("membership").replaceChildren();
-el("activeList").replaceChildren();
-el("inactiveList").replaceChildren();
-el("attendanceList").replaceChildren();
 
 const data=check(await db.auth.getSession());
-
 if(!data.session){
 el("loginPage").hidden=false;
 return;
 }
 
 currentUser=data.session.user;
-el("userEmail").textContent=currentUser.email||"";
 el("accountPage").hidden=false;
 
 memberships=check(await db.from("employees")
@@ -398,1028 +329,552 @@ const companies=check(await db.from("workplaces")
 .in("id",ids));
 
 memberships=memberships.map(e=>({
-...e,
-company:companies.find(c=>c.id===e.workplace_id)
+...e,company:companies.find(c=>c.id===e.workplace_id)
 }));
 
 memberships.forEach((e,i)=>{
-const option=document.createElement("option");
-option.value=String(i);
-option.textContent=e.company?.name||"사업장";
-el("membership").appendChild(option);
+const o=document.createElement("option");
+o.value=String(i);
+o.textContent=e.company?.name||"사업장";
+el("membership").appendChild(o);
 });
 
 const token=sessionStorage.getItem("gw_attendance_qr");
-
 if(token){
-const matched=check(await db.from("workplaces")
-.select("id")
-.eq("qr_token",token)
-.maybeSingle());
-
-if(matched){
-const index=memberships.findIndex(e=>
-e.workplace_id===matched.id&&e.role==="worker");
-if(index>=0)el("membership").value=String(index);
+const w=check(await db.from("workplaces")
+.select("id").eq("qr_token",token).maybeSingle());
+if(w){
+const i=memberships.findIndex(e=>e.workplace_id===w.id&&e.role==="worker");
+if(i>=0)el("membership").value=String(i);
 }
 }
-
 el("dashboard").hidden=false;
 await loadDashboard();
 }
 
-function member(){
-const e=memberships[Number(el("membership").value)];
-if(!e)throw new Error("사업장을 선택하세요.");
-return e;
-}
-
-function manager(){
-const e=member();
-
-if(!["owner","manager"].includes(e.role)){
-throw new Error("관리자 권한이 필요합니다.");
-}
-
-return e;
-}
-
-function today(){
-return new Intl.DateTimeFormat("sv-SE",{
-timeZone:"Asia/Seoul",
-year:"numeric",
-month:"2-digit",
-day:"2-digit"
-}).format(new Date());
-}
-
-function formatTime(value){
-if(!value)return "-";
-
-return new Date(value).toLocaleTimeString("ko-KR",{
-timeZone:"Asia/Seoul",
-hour:"2-digit",
-minute:"2-digit",
-hour12:false
-});
-}
-
-function formatDate(value){
-return new Date(value).toLocaleString("ko-KR",{
-timeZone:"Asia/Seoul"
-});
-}
-
-async function getCompany(){
+async function company(){
 return check(await db.from("workplaces")
-.select("id,name,qr_token,latitude,longitude,gps_radius")
-.eq("id",member().workplace_id)
-.single());
+.select("id,name,qr_token,latitude,longitude,gps_radius,start_time,end_time,break_minutes,hourly_wage")
+.eq("id",member().workplace_id).single());
 }
 
-async function getWorkerRecord(){
-const e=member();
-
+async function workerRecord(){
 return check(await db.from("attendance")
 .select("clock_in,clock_out")
-.eq("employee_id",e.id)
-.eq("work_date",today())
-.maybeSingle());
+.eq("employee_id",member().id)
+.eq("work_date",today()).maybeSingle());
 }
 
 async function loadDashboard(){
-closePanels();
+closePanel();
 const e=member();
-const isManager=["owner","manager"].includes(e.role);
-
-el("roleTitle").textContent=isManager?
-"사업주 관리 화면":"근로자 화면";
-
+const admin=["owner","manager"].includes(e.role);
+el("roleTitle").textContent=admin?"사업주 관리 화면":"근로자 화면";
 el("companyTitle").textContent=e.company?.name||"사업장";
 el("memberName").textContent=e.name;
-el("managerHome").hidden=!isManager;
-el("workerHome").hidden=isManager;
+el("managerHome").hidden=!admin;
+el("workerHome").hidden=admin;
 
-if(!isManager){
-const record=await getWorkerRecord();
-
-el("workerClockIn").textContent="출근: "+formatTime(record?.clock_in);
-el("workerClockOut").textContent="퇴근: "+formatTime(record?.clock_out);
-
-if(sessionStorage.getItem("gw_attendance_qr")){
-await openWorkerAttendance();
-}
-
+if(!admin){
+const r=await workerRecord();
+el("workerClockIn").textContent="출근: "+(clock(r?.clock_in)||"-");
+el("workerClockOut").textContent="퇴근: "+(clock(r?.clock_out)||"-");
+if(sessionStorage.getItem("gw_attendance_qr"))await openWorkerAttendance();
 return;
 }
 
-["total","working","finished","waiting"]
-.forEach(id=>el(id).textContent="-");
-
+["total","working","finished","waiting"].forEach(id=>el(id).textContent="-");
 el("today").textContent=today();
 
-const employees=check(await db.from("employees")
+const workers=check(await db.from("employees")
 .select("id")
 .eq("workplace_id",e.workplace_id)
-.eq("role","worker")
-.eq("active",true));
+.eq("role","worker").eq("active",true));
 
-el("total").textContent=employees.length+" / 50";
+const rows=await rpc("get_daily_attendance_v2",{
+p_workplace_id:e.workplace_id,p_work_date:today()
+});
 
-const rows=check(await db.rpc("get_daily_attendance_v2",{
-p_workplace_id:e.workplace_id,
-p_work_date:today()
-}));
-
-const activeIds=new Set(employees.map(x=>x.id));
-const activeRows=rows.filter(x=>activeIds.has(x.employee_id));
-
-el("working").textContent=activeRows.filter(x=>x.clock_in&&!x.clock_out&&x.attendance_status!=="missing_clock_out").length;
-
-el("finished").textContent=activeRows.filter(x=>x.clock_in&&x.clock_out).length;
-
-el("waiting").textContent=activeRows.filter(x=>!x.clock_in&&!x.leave_type&&["waiting","not_arrived","review_required","absent_confirmed"].includes(x.attendance_status)).length;
+const ids=new Set(workers.map(x=>x.id));
+const active=rows.filter(x=>ids.has(x.employee_id));
+el("total").textContent=workers.length+" / 50";
+el("working").textContent=active.filter(x=>x.clock_in&&!x.clock_out&&x.attendance_status!=="missing_clock_out").length;
+el("finished").textContent=active.filter(x=>x.clock_in&&x.clock_out).length;
+el("waiting").textContent=active.filter(x=>!x.clock_in&&!x.leave_type&&["waiting","not_arrived","review_required","absent_confirmed"].includes(x.attendance_status)).length;
 }
 
 async function createCompany(){
 const name=el("companyName").value.trim();
 const owner=el("ownerName").value.trim();
-
-if(!name||!owner){
-throw new Error("회사 이름과 사업주 이름을 입력하세요.");
-}
-
-check(await db.rpc("register_workplace",{
-p_name:name,
-p_owner_name:owner
-}));
-
+if(!name||!owner)throw new Error("회사와 사업주 이름을 입력하세요.");
+await rpc("register_workplace",{p_name:name,p_owner_name:owner});
 await refresh();
 msg("회사 등록 완료");
 }
 
 async function joinCompany(){
 const code=el("inviteCode").value.trim();
-
-if(!code){
-throw new Error("초대코드를 입력하세요.");
-}
-
-check(await db.rpc("join_employee",{
-p_code:code
-}));
-
+if(!code)throw new Error("초대코드를 입력하세요.");
+await rpc("join_employee",{p_code:code});
 el("inviteCode").value="";
 await refresh();
 msg("근로자 가입 완료");
 }
 
-function addText(parent,text){
-const p=document.createElement("p");
-p.textContent=text;
-parent.appendChild(p);
-}
-
-function addButton(parent,text,fn,color="blue"){
-const b=document.createElement("button");
-b.textContent=text;
-b.className=color;
-b.disabled=busy;
-b.onclick=()=>run(fn);
-parent.appendChild(b);
-}
-
 async function openEmployees(){
-manager();
-openPanel("employeePage");
-await loadEmployees();
-}
-
-async function loadEmployees(){
 const e=manager();
+openPanel("입사·퇴사 관리");
 
 const rows=check(await db.from("employees")
 .select("id,name,language,hourly_wage,user_id,active,created_at")
 .eq("workplace_id",e.workplace_id)
-.eq("role","worker")
-.order("name")
-.order("id"));
+.eq("role","worker").order("name").order("id"));
 
-const active=rows.filter(x=>x.active);
-const inactive=rows.filter(x=>!x.active);
+text(panel,"재직 직원 "+rows.filter(x=>x.active).length+" / 50명");
+text(panel,"퇴사 직원 "+rows.filter(x=>!x.active).length+"명");
+text(panel,"신규 입사 등록","h3");
 
-el("activeCount").textContent=active.length+" / 50";
-el("inactiveCount").textContent=inactive.length;
+const name=field(panel,"직원 이름","text");
+text(panel,"사용 언어","label");
+const lang=document.createElement("select");
 
-el("activeList").replaceChildren();
-el("inactiveList").replaceChildren();
-
-if(!active.length){
-addText(el("activeList"),"재직 직원이 없습니다.");
+for(const [k,v] of Object.entries(langs)){
+const o=document.createElement("option");
+o.value=k;
+o.textContent=v;
+lang.appendChild(o);
 }
+panel.appendChild(lang);
 
-if(!inactive.length){
-addText(el("inactiveList"),"퇴사 직원이 없습니다.");
-}
+const wage=field(panel,"시급 (비우면 기본 시급)","number");
+wage.min="1";
+button(panel,"신규 입사 등록",async()=>{
+if(!name.value.trim())throw new Error("직원 이름을 입력하세요.");
+await rpc("register_employee",{
+p_workplace_id:e.workplace_id,
+p_name:name.value.trim(),
+p_language:lang.value,
+p_hourly_wage:wage.value===""?null:integer(wage,1)
+});
+await loadDashboard();
+await openEmployees();
+msg("신규 입사 등록 완료");
+});
 
-for(const x of rows){
-const card=document.createElement("div");
-card.className="employee";
+for(const active of [true,false]){
+text(panel,active?"재직 직원":"퇴사 직원","h3");
+const list=rows.filter(x=>x.active===active);
+if(!list.length)text(panel,"등록된 직원이 없습니다.");
 
-const title=document.createElement("strong");
-title.textContent=x.name;
-card.appendChild(title);
-
-addText(card,"상태: "+(x.active?"재직":"퇴사"));
-addText(card,"언어: "+(languages[x.language]||x.language));
-
-addText(card,"시급: "+Number(
-x.hourly_wage??e.company?.hourly_wage??0
-).toLocaleString()+"원");
-
-addText(card,x.user_id?"계정 연결 완료":"가입 대기");
+for(const x of list){
+const c=card(panel);
+text(c,x.name,"strong");
+text(c,"상태: "+(x.active?"재직":"퇴사"));
+text(c,"언어: "+(langs[x.language]||x.language));
+text(c,"시급: "+won(x.hourly_wage??e.company?.hourly_wage));
+text(c,x.user_id?"계정 연결 완료":"가입 대기");
 
 if(x.active){
-const wage=document.createElement("input");
-wage.type="number";
-wage.min="1";
-wage.step="1";
-wage.value=x.hourly_wage??e.company?.hourly_wage??"";
-card.appendChild(wage);
-
-addButton(card,"시급 변경",async()=>{
-const value=Number(wage.value);
-
-if(!Number.isSafeInteger(value)||value<=0){
-throw new Error("올바른 시급을 입력하세요.");
-}
-
-check(await db.rpc("set_employee_wage",{
-p_employee_id:x.id,
-p_hourly_wage:value
-}));
-
-await loadEmployees();
-msg("시급 변경 완료");
+const w=field(c,"시급","number",x.hourly_wage??e.company?.hourly_wage);
+button(c,"시급 변경",async()=>{
+await rpc("set_employee_wage",{
+p_employee_id:x.id,p_hourly_wage:integer(w,1)
 });
+await openEmployees();
+msg("시급 변경 완료");
+},"blue");
 
 if(!x.user_id){
-addButton(card,"초대코드 발급",async()=>{
-const code=check(await db.rpc("create_employee_invite",{
-p_employee_id:x.id
-}));
-
-if(typeof code!=="string"){
-throw new Error("초대코드 응답을 확인하세요.");
+button(c,"초대코드 발급",async()=>{
+const code=await rpc("create_employee_invite",{p_employee_id:x.id});
+if(typeof code!=="string")throw new Error("초대코드 응답 오류");
+const area=card(c);
+const i=field(area,"초대코드","text",code);
+i.readOnly=true;
+button(area,"초대코드 복사",async()=>{
+await navigator.clipboard.writeText(code);
+msg("초대코드 복사 완료");
+},"blue");
+text(area,"유효시간 24시간 · 1회 사용");
+},"blue");
 }
 
-el("generatedCode").value=code;
-el("inviteResult").hidden=false;
-el("inviteResult").scrollIntoView({behavior:"smooth"});
-});
-}
-
-addButton(card,"퇴사 처리",async()=>{
-if(!confirm(x.name+" 직원을 퇴사 처리하시겠습니까? 기존 근무 기록은 보존됩니다."))return;
-
-check(await db.rpc("deactivate_employee",{
-p_employee_id:x.id
-}));
-
+button(c,"퇴사 처리",async()=>{
+if(!confirm(x.name+" 직원을 퇴사 처리하시겠습니까?"))return;
+await rpc("deactivate_employee",{p_employee_id:x.id});
 await loadDashboard();
 await openEmployees();
 msg("퇴사 처리 완료");
 },"red");
 
 }else{
-addButton(card,"재입사 처리",async()=>{
+button(c,"재입사 처리",async()=>{
 if(!confirm(x.name+" 직원을 재입사 처리하시겠습니까?"))return;
-
-check(await db.rpc("reactivate_employee",{
-p_employee_id:x.id
-}));
-
+await rpc("reactivate_employee",{p_employee_id:x.id});
 await loadDashboard();
 await openEmployees();
 msg("재입사 처리 완료");
-},"");
+});
 }
-
-addButton(card,"입사·퇴사 이력",async()=>{
-await openHistory(x.id,x.name);
-},"gray");
-
-el(x.active?"activeList":"inactiveList").appendChild(card);
+button(c,"입사·퇴사 이력",()=>openHistory(x),"gray");
 }
 }
+closeButton();
+}
 
-async function addEmployee(){
+async function openHistory(x){
 const e=manager();
-const name=el("workerName").value.trim();
-const raw=el("workerWage").value;
-const wage=raw===""?null:Number(raw);
-
-if(!name){
-throw new Error("직원 이름을 입력하세요.");
-}
-
-if(wage!==null&&(!Number.isSafeInteger(wage)||wage<=0)){
-throw new Error("올바른 시급을 입력하세요.");
-}
-
-check(await db.rpc("register_employee",{
-p_workplace_id:e.workplace_id,
-p_name:name,
-p_language:el("workerLanguage").value,
-p_hourly_wage:wage
-}));
-
-el("workerName").value="";
-el("workerWage").value="";
-
-await loadDashboard();
-await openEmployees();
-msg("신규 입사 등록 완료");
-}
-
-async function openHistory(id,name){
-const e=manager();
-openPanel("historyPage");
-
-const list=el("historyList");
-addText(list,name);
-
+openPanel("입사·퇴사 이력");
+text(panel,x.name);
 const rows=check(await db.from("employment_history")
 .select("action,changed_at")
 .eq("workplace_id",e.workplace_id)
-.eq("employee_id",id)
+.eq("employee_id",x.id)
 .order("changed_at",{ascending:false}));
 
-const labels={
-hire:"신규 입사",
-resign:"퇴사",
-rehire:"재입사"
-};
-
-if(!rows.length){
-addText(list,"저장된 처리 이력이 없습니다.");
+const labels={hire:"신규 입사",resign:"퇴사",rehire:"재입사"};
+if(!rows.length)text(panel,"저장된 이력이 없습니다.");
+for(const r of rows){
+const c=card(panel);
+text(c,labels[r.action]||r.action);
+text(c,new Date(r.changed_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}));
 }
-
-for(const x of rows){
-const card=document.createElement("div");
-card.className="employee";
-addText(card,labels[x.action]||x.action);
-addText(card,formatDate(x.changed_at));
-list.appendChild(card);
-}
-}
-
-async function copyInvite(){
-await navigator.clipboard.writeText(
-el("generatedCode").value
-);
-msg("초대코드 복사 완료");
+button(panel,"직원 관리 돌아가기",openEmployees,"gray");
 }
 
 async function openQR(){
 manager();
-openPanel("qrPage");
-
-const w=await getCompany();
-qrCompanyData=w;
-
-el("qrCompany").textContent=w.name;
-
-if(!w.qr_token){
-throw new Error("사업장 QR코드가 없습니다.");
-}
+openPanel("고정 QR코드");
+const w=await company();
+if(!w.qr_token)throw new Error("QR코드가 없습니다.");
+const p=document.createElement("div");
+p.id="qrPrint";
+panel.appendChild(p);
+text(p,"GLOBAL WORK","h2");
+text(p,w.name,"h2");
+text(p,"출퇴근 전용 고정 QR코드","h3");
+const q=document.createElement("div");
+q.id="qrBox";
+p.appendChild(q);
 
 const url=new URL(APP_URL);
 url.searchParams.set("qr",w.qr_token);
+new QRCode(q,{text:url.href,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+text(p,"휴대폰 카메라로 QR코드를 찍어주세요.");
+text(p,"GPS 인증 반경 "+w.gps_radius+"m");
 
-new QRCode(el("qrBox"),{
-text:url.href,
-width:240,
-height:240,
-correctLevel:QRCode.CorrectLevel.M
-});
-}
-
-async function saveQR(){
-manager();
-
-const canvas=el("qrBox").querySelector("canvas");
-
-if(!canvas){
-throw new Error("QR코드 생성 상태를 확인하세요.");
-}
-
-const output=document.createElement("canvas");
-output.width=320;
-output.height=320;
-
-const ctx=output.getContext("2d");
-ctx.fillStyle="#ffffff";
+button(panel,"QR코드 이미지 저장",async()=>{
+const canvas=q.querySelector("canvas");
+if(!canvas)throw new Error("QR 생성 상태를 확인하세요.");
+const out=document.createElement("canvas");
+out.width=320;
+out.height=320;
+const ctx=out.getContext("2d");
+ctx.fillStyle="white";
 ctx.fillRect(0,0,320,320);
 ctx.drawImage(canvas,40,40,240,240);
-
 const a=document.createElement("a");
-a.href=output.toDataURL("image/png");
+a.href=out.toDataURL("image/png");
 a.download="GLOBAL-WORK-QR.png";
 a.click();
+});
+button(panel,"QR코드 인쇄",async()=>window.print(),"blue");
+closeButton();
 }
 
 function getGPS(){
 return new Promise((resolve,reject)=>{
 if(!navigator.geolocation){
-reject(new Error("GPS를 지원하지 않는 기기입니다."));
+reject(new Error("GPS를 지원하지 않습니다."));
 return;
 }
-
 navigator.geolocation.getCurrentPosition(
 p=>resolve(p.coords),
-e=>reject(new Error("위치 권한을 확인하세요: "+e.message)),
-{
-enableHighAccuracy:true,
-timeout:20000,
-maximumAge:0
-}
+e=>reject(new Error("위치 권한 확인: "+e.message)),
+{enableHighAccuracy:true,timeout:20000,maximumAge:0}
 );
 });
 }
 
 async function openGPS(){
-manager();
-openPanel("gpsPage");
-
-const w=await getCompany();
-
-el("gpsCompany").textContent=w.name;
-
-el("gpsLocation").textContent=
-w.latitude!==null&&w.longitude!==null?
-"등록 위치: "+w.latitude+", "+w.longitude:
-"아직 위치가 등록되지 않았습니다.";
-}
-
-async function saveGPS(){
 const e=manager();
+openPanel("사업장 GPS 설정");
+const w=await company();
+text(panel,w.name);
+text(panel,w.latitude==null||w.longitude==null?
+"위치 미등록":"등록 위치: "+w.latitude+", "+w.longitude);
+text(panel,"허용 반경: 50m");
+button(panel,"현재 위치를 사업장으로 등록",async()=>{
 const p=await getGPS();
-
-if(p.accuracy>30){
-throw new Error("GPS 오차가 "+Math.round(p.accuracy)+"m입니다. 실외에서 다시 시도하세요.");
-}
-
+if(p.accuracy>30)throw new Error("GPS 오차가 큽니다. 실외에서 다시 시도하세요.");
 if(!confirm("현재 위치를 사업장으로 등록하시겠습니까?"))return;
-
-check(await db.rpc("set_workplace_location",{
+await rpc("set_workplace_location",{
 p_workplace_id:e.workplace_id,
-p_latitude:p.latitude,
-p_longitude:p.longitude,
-p_radius:50
-}));
-
+p_latitude:p.latitude,p_longitude:p.longitude,p_radius:50
+});
 await openGPS();
 msg("GPS 위치 등록 완료");
+});
+text(panel,"실제 출퇴근 장소에서 등록하세요.","small");
+closeButton();
 }
 
 async function openWorkerAttendance(){
 const e=member();
-
-if(e.role!=="worker"){
-throw new Error("근로자 전용 기능입니다.");
-}
-
-openPanel("workerAttendancePage");
-
-el("clockInButton").hidden=true;
-el("clockOutButton").hidden=true;
-
-const w=await getCompany();
-const record=await getWorkerRecord();
-
-el("attendanceCompany").textContent=w.name;
-el("clockInStatus").textContent="출근: "+formatTime(record?.clock_in);
-el("clockOutStatus").textContent="퇴근: "+formatTime(record?.clock_out);
-
-if(record?.clock_in&&record?.clock_out){
-el("qrStatus").textContent="오늘 출퇴근이 완료되었습니다.";
-return;
-}
+if(e.role!=="worker")throw new Error("근로자 전용 기능입니다.");
+openPanel("QR · GPS 출퇴근");
+const w=await company();
+const r=await workerRecord();
+text(panel,w.name,"h3");
+text(panel,"출근: "+(clock(r?.clock_in)||"-"));
+text(panel,"퇴근: "+(clock(r?.clock_out)||"-"));
 
 const token=sessionStorage.getItem("gw_attendance_qr");
 
-if(!token||token!==w.qr_token){
-el("qrStatus").textContent="사업장에 부착된 고정 QR코드를 휴대폰 카메라로 찍어주세요.";
-return;
-}
-
-if(w.latitude===null||w.longitude===null||w.gps_radius!==50){
-el("qrStatus").textContent="사업주가 GPS 위치와 반경 50m를 먼저 설정해야 합니다.";
-return;
-}
-
-workerToken=token;
-
-el("qrStatus").textContent="QR 확인 완료. 출퇴근 버튼을 누르면 GPS 위치를 인증합니다.";
-
-if(!record?.clock_in){
-el("clockInButton").hidden=false;
+if(r?.clock_in&&r?.clock_out){
+text(panel,"오늘 출퇴근이 완료되었습니다.");
+}else if(!token||token!==w.qr_token){
+text(panel,"사업장에 부착된 고정 QR코드를 휴대폰 카메라로 찍어주세요.");
+}else if(w.latitude==null||w.longitude==null||w.gps_radius!==50){
+text(panel,"사업주가 GPS 위치와 반경 50m를 먼저 설정해야 합니다.");
 }else{
-el("clockOutButton").hidden=false;
+workerToken=token;
+text(panel,"QR 확인 완료. GPS 인증 후 기록됩니다.");
+const action=r?.clock_in?"out":"in";
+button(panel,action==="in"?"출근하기":"퇴근하기",
+()=>submitAttendance(action),action==="out"?"red":"");
 }
+closeButton();
 }
 
 async function submitAttendance(action){
-const e=member();
-
-if(e.role!=="worker"||!workerToken){
-throw new Error("QR코드를 다시 찍어주세요.");
-}
-
+if(member().role!=="worker"||!workerToken)throw new Error("QR코드를 다시 찍어주세요.");
 const token=workerToken;
 const p=await getGPS();
-
-if(p.accuracy>30){
-throw new Error("GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.");
-}
-
-check(await db.rpc("record_attendance",{
-p_qr_token:token,
-p_action:action,
-p_latitude:p.latitude,
-p_longitude:p.longitude
-}));
-
+if(p.accuracy>30)throw new Error("GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.");
+await rpc("record_attendance",{
+p_qr_token:token,p_action:action,
+p_latitude:p.latitude,p_longitude:p.longitude
+});
 sessionStorage.removeItem("gw_attendance_qr");
-
 await loadDashboard();
 msg(action==="in"?"출근 기록 완료":"퇴근 기록 완료");
 }
 
-async function openAttendance(){
-manager();
-openPanel("attendancePage");
-el("attendanceDate").value=today();
-await loadAttendance();
-}
-
-async function loadAttendance(){
-const e=manager();
-const date=el("attendanceDate").value;
-
-if(!date){
-throw new Error("날짜를 선택하세요.");
-}
-
-const rows=check(await db.rpc("get_daily_attendance_v2",{
-p_workplace_id:e.workplace_id,
-p_work_date:date
-}));
-
-const labels={
-normal:"정상",
-working:"근무 중",
-late:"지각",
-early_leave:"조퇴",
-late_and_early:"지각 및 조퇴",
-waiting:"출근 대기",
-not_arrived:"미출근",
-missing_clock_out:"퇴근 누락",
-absent_confirmed:"결근 확정",
-review_required:"확인 필요",
-day_off:"휴무",
-unscheduled:"일정 미등록",
-schedule_unknown:"근무시간 확인 필요",
-record_conflict:"기록 충돌",
-leave:"휴가"
-};
-
-const list=el("attendanceList");
-list.replaceChildren();
-
-if(!rows.length){
-addText(list,"조회된 직원이 없습니다.");
-}
-
-for(const x of rows){
-const card=document.createElement("div");
-card.className="employee";
-
-addText(card,x.employee_name);
-
-addText(card,"출근 "+formatTime(x.clock_in)+" / 퇴근 "+formatTime(x.clock_out));
-
-addText(card,"상태: "+(
-labels[x.attendance_status]||x.attendance_status
-));
-
-if(x.late_minutes>0){
-addText(card,"지각 "+x.late_minutes+"분");
-}
-
-if(x.early_leave_minutes>0){
-addText(card,"조퇴 "+x.early_leave_minutes+"분");
-}
-
-list.appendChild(card);
-}
-}
-
-function openSettings(){
-if(!currentUser)return;
-openPanel("settingsPage");
-}
-
-async function changePassword(){
-const password=el("newPassword").value;
-
-if(password.length<8){
-throw new Error("비밀번호는 8자리 이상 입력하세요.");
-}
-
-if(password!==el("confirmPassword").value){
-throw new Error("비밀번호가 일치하지 않습니다.");
-}
-
-check(await db.auth.updateUser({password}));
-
-el("newPassword").value="";
-el("confirmPassword").value="";
-
-msg("비밀번호 변경 완료");
-}
-
-function later(){
-msg("아직 연결되지 않은 기능입니다. 다음 업데이트에서 추가합니다.");
-}
-
-run(refresh);
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script>
-const payPanel=document.createElement("section");
-payPanel.className="card";
-payPanel.hidden=true;
-document.querySelector("main").appendChild(payPanel);
-
-const oldClosePanels=closePanels;
-
-closePanels=function(){
-oldClosePanels();
-payPanel.hidden=true;
-payPanel.replaceChildren();
-};
-
-function payOpen(title){
-closePanels();
-payPanel.hidden=false;
-const h=document.createElement("h2");
-h.textContent=title;
-payPanel.appendChild(h);
-payPanel.scrollIntoView({behavior:"smooth"});
-}
-
-function payInput(parent,label,type,value){
-const l=document.createElement("label");
-l.textContent=label;
-parent.appendChild(l);
-const input=document.createElement("input");
-input.type=type;
-input.value=value??"";
-parent.appendChild(input);
-return input;
-}
-
-function won(value){
-return value==null?
-"확인 필요":
-Number(value).toLocaleString("ko-KR")+"원";
-}
-
-function hours(value){
-const n=Number(value||0);
-return Math.floor(n/60)+"시간 "+n%60+"분";
-}
-
-async function openPayroll(exportMode=false){
+async function openPayroll(){
 const e=member();
 const admin=["owner","manager"].includes(e.role);
-
-if(exportMode&&!admin){
-throw new Error("관리자 전용 기능입니다.");
-}
-
-payOpen(admin?"월별 급여 관리":"내 월별 급여");
-
-const month=payInput(
-payPanel,
-"급여 조회 월",
-"month",
-today().slice(0,7)
-);
-
+openPanel(admin?"월별 급여 관리":"내 월별 급여");
+const month=field(panel,"급여 조회 월","month",today().slice(0,7));
 const result=document.createElement("div");
 
-async function fetchPayroll(){
-const parts=month.value.split("-");
-const year=Number(parts[0]);
-const m=Number(parts[1]);
-
-if(!year||m<1||m>12){
-throw new Error("조회할 월을 선택하세요.");
+async function fetchRows(){
+const [y,m]=month.value.split("-").map(Number);
+if(!y||!m||m<1||m>12)throw new Error("조회할 월을 선택하세요.");
+return rpc(admin?"get_monthly_payroll":"get_my_monthly_payroll",{
+p_workplace_id:e.workplace_id,p_year:y,p_month:m
+});
 }
 
-return check(await db.rpc(
-admin?"get_monthly_payroll":"get_my_monthly_payroll",
-{
-p_workplace_id:e.workplace_id,
-p_year:year,
-p_month:m
-}
-));
-}
-
-async function showPayroll(){
-const rows=await fetchPayroll();
+async function show(){
 result.replaceChildren();
-
+const rows=await fetchRows();
 let total=0;
 let warning=false;
 
 for(const x of rows){
-const card=document.createElement("div");
-card.className="employee";
-
-addText(card,x.employee_name);
-addText(card,"근무일수: "+x.work_days+"일");
-addText(card,"근무시간: "+hours(x.total_work_minutes));
-addText(card,"기본 급여: "+won(x.total_basic_pay));
-addText(card,"퇴근 누락: "+x.incomplete_days+"일");
-addText(card,"시급 확인 필요: "+x.missing_wage_days+"일");
-
-if(x.total_basic_pay==null||
-Number(x.incomplete_days)>0||
-Number(x.missing_wage_days)>0){
-warning=true;
-}
-
+const c=card(result);
+text(c,x.employee_name,"strong");
+text(c,"근무일수: "+x.work_days+"일");
+text(c,"근무시간: "+hours(x.total_work_minutes));
+text(c,"기본 급여: "+won(x.total_basic_pay),"h3");
+text(c,"퇴근 누락: "+x.incomplete_days+"일");
+text(c,"시급 확인 필요: "+x.missing_wage_days+"일");
 total+=Number(x.total_basic_pay||0);
-result.appendChild(card);
+if(x.total_basic_pay==null||Number(x.incomplete_days)>0||Number(x.missing_wage_days)>0)warning=true;
 }
 
-if(!rows.length){
-addText(result,"급여 기록이 없습니다.");
+if(!rows.length)text(result,"급여 기록이 없습니다.");
+if(admin)text(result,"조회된 기본급 합계: "+won(total),"h3");
+if(warning)text(result,"미완료 기록이 있어 급여 확정 전 확인이 필요합니다.");
+text(result,"수당 및 세금·보험료 공제 전 기본급입니다.","small");
 }
+
+button(panel,"급여 조회",show);
 
 if(admin){
-addText(result,"조회된 기본급 합계: "+won(total));
-}
-
-if(warning){
-addText(result,"주의: 미완료 기록이 있어 급여 확정 전 확인이 필요합니다.");
-}
-
-addText(result,"수당 및 세금·보험료 공제 전 기본급입니다.");
-}
-
-addButton(payPanel,"급여 조회",showPayroll,"");
-
-if(admin){
-addButton(payPanel,"엑셀 파일 다운로드",async()=>{
-const rows=await fetchPayroll();
-
-if(!window.XLSX){
-throw new Error("엑셀 기능을 불러오지 못했습니다.");
-}
-
+button(panel,"엑셀 파일 다운로드",async()=>{
+if(!window.XLSX)throw new Error("엑셀 기능을 불러오지 못했습니다.");
+const rows=await fetchRows();
 const data=rows.map(x=>({
 "직원 이름":x.employee_name,
 "근무일수":Number(x.work_days),
 "총 근무시간(분)":Number(x.total_work_minutes),
-"기본급(원)":x.total_basic_pay==null?
-"확인 필요":Number(x.total_basic_pay),
+"기본급(원)":x.total_basic_pay==null?"확인 필요":Number(x.total_basic_pay),
 "퇴근 누락":Number(x.incomplete_days),
 "시급 확인 필요":Number(x.missing_wage_days)
 }));
-
 const sheet=XLSX.utils.json_to_sheet(data);
-sheet["!cols"]=[
-{wch:20},{wch:12},{wch:20},
-{wch:18},{wch:14},{wch:18}
-];
-
+sheet["!cols"]=[{wch:20},{wch:12},{wch:20},{wch:18},{wch:14},{wch:18}];
 const book=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(book,sheet,"월별 기본급");
 XLSX.writeFile(book,"GLOBAL-WORK-"+month.value+".xlsx");
-});
+},"blue");
 }
-
-payPanel.appendChild(result);
-addButton(payPanel,"닫기",async()=>closePanels(),"gray");
-
-await showPayroll();
+panel.appendChild(result);
+closeButton();
+await show();
 }
 
 async function openSchedule(){
 const e=manager();
-payOpen("사업장 근무시간 설정");
-
-const w=check(await db.from("workplaces")
-.select("start_time,end_time,break_minutes,hourly_wage")
-.eq("id",e.workplace_id)
-.single());
-
-const start=payInput(
-payPanel,"기본 출근 시간","time",
-w.start_time.slice(0,5)
-);
-
-const end=payInput(
-payPanel,"기본 퇴근 시간","time",
-w.end_time.slice(0,5)
-);
-
-const rest=payInput(
-payPanel,"휴게시간 합계(분)","number",
-w.break_minutes
-);
-
+openPanel("사업장 근무시간 설정");
+const w=await company();
+const start=field(panel,"기본 출근 시간","time",w.start_time?.slice(0,5));
+const end=field(panel,"기본 퇴근 시간","time",w.end_time?.slice(0,5));
+const rest=field(panel,"휴게시간 합계(분)","number",w.break_minutes);
+const wage=field(panel,"회사 기본 시급(원)","number",w.hourly_wage);
 rest.min="0";
-rest.step="1";
-
-const wage=payInput(
-payPanel,"회사 기본 시급(원)","number",
-w.hourly_wage
-);
-
 wage.min="1";
-wage.step="1";
+text(panel,"휴게시간 1시간 = 60분");
+text(panel,"기존 직원의 개별 시급과 과거 기록은 유지됩니다.","small");
 
-addText(payPanel,"휴게시간 1시간은 60분, 1시간 30분은 90분입니다.");
-addText(payPanel,"기존 직원의 개별 시급과 과거 근무 기록은 변경되지 않습니다.");
-
-addButton(payPanel,"근무시간 설정 저장",async()=>{
-if(!start.value||!end.value||
-rest.value===""||wage.value===""){
-throw new Error("모든 항목을 입력하세요.");
-}
-
-if(!Number.isInteger(Number(rest.value))||
-Number(rest.value)<0||
-!Number.isInteger(Number(wage.value))||
-Number(wage.value)<=0){
-throw new Error("휴게시간과 시급을 확인하세요.");
-}
-
-check(await db.rpc("set_workplace_schedule",{
+button(panel,"근무시간 설정 저장",async()=>{
+if(!start.value||!end.value)throw new Error("근무시간을 입력하세요.");
+await rpc("set_workplace_schedule",{
 p_workplace_id:e.workplace_id,
-p_start_time:start.value,
-p_end_time:end.value,
-p_break_minutes:Number(rest.value),
-p_hourly_wage:Number(wage.value)
-}));
-
+p_start_time:start.value,p_end_time:end.value,
+p_break_minutes:integer(rest),
+p_hourly_wage:integer(wage,1)
+});
 await refresh();
 msg("근무시간 설정 저장 완료");
-},"");
-
-addButton(payPanel,"내 계정 설정",async()=>openSettings());
-addButton(payPanel,"닫기",async()=>closePanels(),"gray");
+});
+button(panel,"내 계정 설정",openSettings,"blue");
+closeButton();
 }
 
-function localClock(value){
-if(!value)return "";
+const statusLabels={
+normal:"정상",working:"근무 중",late:"지각",
+early_leave:"조퇴",late_and_early:"지각 및 조퇴",
+waiting:"출근 대기",not_arrived:"미출근",
+missing_clock_out:"퇴근 누락",
+absent_confirmed:"결근 확정",
+review_required:"확인 필요",
+day_off:"휴무",unscheduled:"일정 미등록",
+schedule_unknown:"근무시간 확인 필요",
+record_conflict:"기록 충돌",leave:"휴가"
+};
 
-return new Intl.DateTimeFormat("en-GB",{
-timeZone:"Asia/Seoul",
-hour:"2-digit",
-minute:"2-digit",
-second:"2-digit",
-hourCycle:"h23"
-}).format(new Date(value));
-}
-
-function seoulTime(date,time){
-if(!time)return null;
-return date+"T"+time+
-(time.length===5?":00":"")+"+09:00";
-}
-
-async function openEditRecord(record,name){
-manager();
-payOpen("출퇴근 기록 수정");
-
-addText(payPanel,name);
-addText(payPanel,"근무일: "+record.work_date);
-
-const cin=payInput(
-payPanel,"출근 시간","time",
-localClock(record.clock_in)
-);
-
-const cout=payInput(
-payPanel,"퇴근 시간","time",
-localClock(record.clock_out)
-);
-
-cin.step="1";
-cout.step="1";
-
-const rest=payInput(
-payPanel,"휴게시간(분)","number",
-record.break_minutes
-);
-
-rest.min="0";
-rest.step="1";
-
-const reason=payInput(
-payPanel,"수정 사유","text",""
-);
-
-reason.maxLength=500;
-
-addButton(payPanel,"수정 내용 저장",async()=>{
-if(!cin.value||!reason.value.trim()||
-rest.value===""||
-!Number.isInteger(Number(rest.value))||
-Number(rest.value)<0){
-throw new Error("출근 시간, 휴게시간, 수정 사유를 확인하세요.");
-}
-
-if(!confirm("출퇴근 기록을 수정하시겠습니까?"))return;
-
-check(await db.rpc("edit_attendance",{
-p_attendance_id:record.id,
-p_clock_in:seoulTime(record.work_date,cin.value),
-p_clock_out:seoulTime(record.work_date,cout.value),
-p_break_minutes:Number(rest.value),
-p_reason:reason.value.trim()
-}));
-
-await openAttendance();
-el("attendanceDate").value=record.work_date;
-await loadAttendance();
-msg("출퇴근 수정 완료");
-},"");
-
-addButton(payPanel,"취소",async()=>openAttendance(),"gray");
-}
-
-const oldLoadAttendance=loadAttendance;
-
-loadAttendance=async function(){
-await oldLoadAttendance();
-
+async function openAttendance(selectedDate){
 const e=manager();
-const date=el("attendanceDate").value;
+openPanel("출퇴근 관리");
+const date=field(panel,"근무일","date",selectedDate||today());
+const result=document.createElement("div");
+
+async function show(){
+if(!date.value)throw new Error("날짜를 선택하세요.");
+result.replaceChildren();
+const rows=await rpc("get_daily_attendance_v2",{
+p_workplace_id:e.workplace_id,p_work_date:date.value
+});
 
 const workers=check(await db.from("employees")
 .select("id,name")
 .eq("workplace_id",e.workplace_id)
 .eq("role","worker"));
 
-if(!workers.length)return;
-
-const names=new Map(workers.map(x=>[x.id,x.name]));
-
-const records=check(await db.from("attendance")
+let records=[];
+if(workers.length){
+records=check(await db.from("attendance")
 .select("id,employee_id,work_date,clock_in,clock_out,break_minutes")
 .in("employee_id",workers.map(x=>x.id))
-.eq("work_date",date));
-
-const list=el("attendanceList");
-
-const title=document.createElement("h3");
-title.textContent="출퇴근 기록 수정";
-list.appendChild(title);
-
-for(const r of records){
-const card=document.createElement("div");
-card.className="employee";
-
-addText(card,names.get(r.employee_id)||"직원");
-addText(card,"출근: "+formatTime(r.clock_in));
-addText(card,"퇴근: "+formatTime(r.clock_out));
-addText(card,"휴게시간: "+r.break_minutes+"분");
-
-addButton(card,"출퇴근 시간 수정",async()=>{
-await openEditRecord(r,names.get(r.employee_id)||"직원");
-});
-
-list.appendChild(card);
+.eq("work_date",date.value));
 }
-};
 
-const payMenu=document.querySelectorAll(".menu button");
+if(!rows.length)text(result,"조회된 직원이 없습니다.");
 
-payMenu[4].onclick=()=>run(()=>openPayroll(false));
-payMenu[5].onclick=()=>run(()=>openPayroll(true));
-payMenu[8].onclick=()=>run(openSchedule);
+for(const x of rows){
+const c=card(result);
+text(c,x.employee_name,"strong");
+text(c,"출근: "+(clock(x.clock_in)||"-"));
+text(c,"퇴근: "+(clock(x.clock_out)||"-"));
+text(c,"상태: "+(statusLabels[x.attendance_status]||x.attendance_status));
+if(x.late_minutes>0)text(c,"지각 "+x.late_minutes+"분");
+if(x.early_leave_minutes>0)text(c,"조퇴 "+x.early_leave_minutes+"분");
 
-document.querySelectorAll("#workerHome button")[1].onclick=
-()=>run(()=>openPayroll(false));
-</script>
+const r=records.find(a=>a.employee_id===x.employee_id);
+if(r){
+text(c,"휴게시간: "+r.break_minutes+"분");
+button(c,"출퇴근 시간 수정",()=>openEditRecord(r,x.employee_name),"blue");
+}
+}
+}
+
+button(panel,"조회",show);
+panel.appendChild(result);
+closeButton();
+await show();
+}
+
+async function openEditRecord(r,name){
+manager();
+openPanel("출퇴근 기록 수정");
+text(panel,name,"h3");
+text(panel,"근무일: "+r.work_date);
+
+const cin=field(panel,"출근 시간","time",clock(r.clock_in,true));
+const cout=field(panel,"퇴근 시간","time",clock(r.clock_out,true));
+cin.step="1";
+cout.step="1";
+const rest=field(panel,"휴게시간(분)","number",r.break_minutes);
+rest.min="0";
+const reason=field(panel,"수정 사유","text");
+reason.maxLength=500;
+
+button(panel,"수정 내용 저장",async()=>{
+if(!cin.value||!reason.value.trim())throw new Error("출근 시간과 수정 사유를 입력하세요.");
+if(!confirm("출퇴근 기록을 수정하시겠습니까?"))return;
+await rpc("edit_attendance",{
+p_attendance_id:r.id,
+p_clock_in:stamp(r.work_date,cin.value),
+p_clock_out:stamp(r.work_date,cout.value),
+p_break_minutes:integer(rest),
+p_reason:reason.value.trim()
+});
+await openAttendance(r.work_date);
+msg("출퇴근 수정 완료");
+});
+button(panel,"취소",()=>openAttendance(r.work_date),"gray");
+}
+
+async function openSettings(){
+if(!currentUser)return;
+openPanel("내 계정 설정");
+text(panel,currentUser.email||"");
+const pw=field(panel,"새 비밀번호","password");
+const pw2=field(panel,"새 비밀번호 확인","password");
+pw.autocomplete="new-password";
+pw2.autocomplete="new-password";
+
+button(panel,"비밀번호 변경",async()=>{
+if(pw.value.length<8)throw new Error("비밀번호는 8자리 이상입니다.");
+if(pw.value!==pw2.value)throw new Error("비밀번호가 일치하지 않습니다.");
+check(await db.auth.updateUser({password:pw.value}));
+pw.value="";
+pw2.value="";
+msg("비밀번호 변경 완료");
+});
+text(panel,"자동 로그인 기본 사용");
+button(panel,"로그아웃",logout,"red");
+closeButton();
+}
+
+function later(){
+msg("아직 연결되지 않은 기능입니다.");
+}
+
+run(refresh);
 </script>
 </body>
 </html>
