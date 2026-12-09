@@ -70,10 +70,12 @@ button:active:not(:disabled){filter:brightness(.85)}
 .gw-feedback:empty{display:none}.gw-feedback.error{color:#b43d35}
 .gw-feedback.pending{color:#64756e}
 .gw-calendar .holiday:not(.selected){color:#b43d35;background:#fff0ee}.gw-calendar .event-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.gw-calendar button{min-height:76px}
+header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width:auto;min-width:64px;min-height:65px;margin:0;padding:8px;background:#245b50;color:white}#headerBell span{display:block;font-size:14px}#headerBell:active{background:#16834c}header h1{padding:0 65px;font-size:clamp(16px,4vw,28px)}
 </style>
 </head>
 <body>
 <header>
+<button id="headerBell" type="button" hidden onclick="run(openNotifications,this)" aria-label="알림 관리">🔔<span id="headerUnread">—</span></button>
 <h1>GLOBAL WORK</h1>
 <p>글로벌 출퇴근 · 급여 관리</p>
 </header>
@@ -143,7 +145,7 @@ button:active:not(:disabled){filter:brightness(.85)}
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.7</footer>
+<footer>© 2026 GLOBAL WORK · V9.8</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -416,6 +418,7 @@ msg("로그아웃 완료");
 }
 
 async function refresh(){
+el("headerBell").hidden=true;el("headerUnread").textContent="—";
 applyWorkerLanguage("ko");
 settingsRoute=false;
 closePanel();
@@ -509,6 +512,7 @@ const e=member();
 const admin=["owner","manager"].includes(e.role);
 
 applyWorkerLanguage(admin?"ko":e.language);
+el("headerBell").hidden=!admin;el("headerUnread").textContent="—";
 el("roleTitle").textContent=admin?"사업주 관리 화면":tr("근로자 화면");
 el("companyTitle").textContent=e.company?.name||"사업장";
 el("memberName").textContent=e.name;
@@ -530,6 +534,7 @@ return;
 ["total","working","finished","waiting"].forEach(id=>el(id).textContent="-");
 el("today").textContent=today();
 
+await updateHeaderUnread(e.workplace_id);
 const staff=(await workers()).filter(x=>x.active);
 
 const rows=await rpc("get_daily_attendance_v2",{
@@ -1375,6 +1380,14 @@ closeButton();
 await show();
 }
 
+function displayUnread(count){
+const n=Number(count);el("headerUnread").textContent=Number.isSafeInteger(n)&&n>=0?(n>99?"99+":String(n)):"—";
+el("headerBell").setAttribute("aria-label","알림 관리, 읽지 않은 알림 "+el("headerUnread").textContent+"건");
+}
+async function updateHeaderUnread(workplaceId){
+try{displayUnread(await rpc("get_unread_notification_count",{p_workplace_id:workplaceId}));}
+catch(e){displayUnread(null);el("headerUnread").textContent="—";console.warn("Notification count unavailable",e);}
+}
 async function openNotifications(){
 const e=manager();
 openPanel("알림 관리");
@@ -1388,6 +1401,7 @@ const count=await rpc("get_unread_notification_count",{
 p_workplace_id:e.workplace_id
 });
 
+displayUnread(count);
 text(result,"읽지 않은 알림: "+count+"건","h3");
 
 const rows=await rpc("get_workplace_notifications",{
@@ -1425,7 +1439,7 @@ p_workplace_id:e.workplace_id
 await show();
 },"blue");
 
-text(panel,"앱 내부 알림입니다. 휴대폰 푸시 알림은 아직 연결 전입니다.","small");
+text(panel,"앱 내부 알림입니다. 휴대폰 푸시·소리·진동은 사용하지 않습니다.","small");
 
 panel.appendChild(result);
 closeButton();
