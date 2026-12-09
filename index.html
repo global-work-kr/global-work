@@ -549,4 +549,261 @@ window.scrollTo({top:0,behavior:"smooth"});
 run(refresh);
 </script>
 </body>
+  run(refresh);
+</script>
+</body><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const extra=document.createElement("section");
+extra.className="card";
+extra.hidden=true;
+extra.id="extraPage";
+document.querySelector("main").appendChild(extra);
+
+const originalClose=closePanels;
+closePanels=function(){
+originalClose();
+extra.hidden=true;
+extra.replaceChildren();
+};
+
+function extraButton(text,fn){
+addButton(extra,text,fn);
+}
+
+function extraOpen(title){
+closePanels();
+extra.hidden=false;
+const h=document.createElement("h2");
+h.textContent=title;
+extra.appendChild(h);
+extra.scrollIntoView({behavior:"smooth"});
+}
+
+async function getCompany(){
+return check(await db.from("workplaces")
+.select("id,name,qr_token,latitude,longitude,gps_radius")
+.eq("id",member().workplace_id)
+.single());
+}
+
+async function openQR(){
+manager();
+extraOpen("사업장 고정 QR코드");
+const w=await getCompany();
+addText(extra,w.name);
+
+const qr=document.createElement("div");
+qr.style.cssText="background:white;padding:15px;width:fit-content;margin:auto";
+extra.appendChild(qr);
+
+const url=new URL(APP_URL);
+url.searchParams.set("qr",w.qr_token);
+
+new QRCode(qr,{
+text:url.href,
+width:220,
+height:220,
+correctLevel:QRCode.CorrectLevel.M
+});
+
+extraButton("QR코드 이미지 저장",async()=>{
+const canvas=qr.querySelector("canvas");
+if(!canvas)throw new Error("QR 생성 실패");
+const a=document.createElement("a");
+a.href=canvas.toDataURL("image/png");
+a.download="GLOBAL-WORK-QR.png";
+a.click();
+});
+
+addText(extra,"직원이 휴대폰 카메라로 QR코드를 찍으면 출퇴근 화면이 열립니다.");
+extraButton("닫기",async()=>closePanels());
+}
+
+function getGPS(){
+return new Promise((resolve,reject)=>{
+if(!navigator.geolocation){
+reject(new Error("GPS를 지원하지 않는 기기입니다."));
+return;
+}
+navigator.geolocation.getCurrentPosition(
+p=>resolve(p.coords),
+e=>reject(new Error("위치 권한 및 GPS를 확인하세요: "+e.message)),
+{enableHighAccuracy:true,timeout:20000,maximumAge:0}
+);
+});
+}
+
+async function openGPS(){
+const e=manager();
+extraOpen("사업장 GPS 설정");
+const w=await getCompany();
+
+addText(extra,"사업장: "+w.name);
+addText(extra,"허용 반경: 50m");
+
+if(w.latitude!==null&&w.longitude!==null){
+addText(extra,"현재 등록 위치: "+w.latitude+", "+w.longitude);
+}else{
+addText(extra,"아직 위치가 등록되지 않았습니다.");
+}
+
+extraButton("현재 위치를 사업장으로 등록",async()=>{
+const p=await getGPS();
+
+if(p.accuracy>30){
+throw new Error("GPS 오차가 "+Math.round(p.accuracy)+"m입니다. 실외에서 다시 시도하세요.");
+}
+
+if(!confirm("현재 위치를 사업장 위치로 등록하시겠습니까?"))return;
+
+check(await db.rpc("set_workplace_location",{
+p_workplace_id:e.workplace_id,
+p_latitude:p.latitude,
+p_longitude:p.longitude,
+p_radius:50
+}));
+
+await openGPS();
+msg("GPS 위치 등록 완료");
+});
+
+extraButton("닫기",async()=>closePanels());
+}
+
+const incomingQR=new URLSearchParams(location.search).get("qr");
+
+if(incomingQR&&/^[0-9a-f-]{36}$/i.test(incomingQR)){
+sessionStorage.setItem("gw_attendance_qr",incomingQR);
+history.replaceState(null,"",APP_URL);
+}
+
+async function openWorkerAttendance(){
+const e=member();
+if(e.role!=="worker"){
+throw new Error("근로자 전용 기능입니다.");
+}
+
+extraOpen("QR · GPS 출퇴근");
+const w=await getCompany();
+addText(extra,w.name);
+addText(extra,"사업장 허용 반경: 50m");
+
+const token=sessionStorage.getItem("gw_attendance_qr");
+
+if(!token||token!==w.qr_token){
+addText(extra,"사업장에 부착된 QR코드를 휴대폰 카메라로 찍어주세요.");
+extraButton("닫기",async()=>closePanels());
+return;
+}
+
+const records=check(await db.from("attendance")
+.select("clock_in,clock_out")
+.eq("employee_id",e.id)
+.eq("work_date",today()));
+
+const record=records[0];
+
+addText(extra,"출근: "+formatTime(record?.clock_in));
+addText(extra,"퇴근: "+formatTime(record?.clock_out));
+
+if(!record?.clock_in){
+extraButton("출근하기",async()=>submitAttendance("in",token));
+}else if(!record.clock_out){
+extraButton("퇴근하기",async()=>submitAttendance("out",token));
+}else{
+addText(extra,"오늘 출퇴근 기록이 완료되었습니다.");
+}
+
+extraButton("닫기",async()=>closePanels());
+}
+
+async function submitAttendance(action,token){
+if(member().role!=="worker"){
+throw new Error("근로자 전용 기능입니다.");
+}
+
+const p=await getGPS();
+
+if(p.accuracy>30){
+throw new Error("GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.");
+}
+
+check(await db.rpc("record_attendance",{
+p_qr_token:token,
+p_action:action,
+p_latitude:p.latitude,
+p_longitude:p.longitude
+}));
+
+sessionStorage.removeItem("gw_attendance_qr");
+await openWorkerAttendance();
+msg(action==="in"?"출근 기록 완료":"퇴근 기록 완료");
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+const originalEmployees=loadEmployees;
+
+loadEmployees=async function(){
+await originalEmployees();
+
+const e=manager();
+const rows=check(await db.from("employees")
+.select("id,name,active")
+.eq("workplace_id",e.workplace_id)
+.eq("role","worker")
+.order("name"));
+
+const cards=el("employeeList").querySelectorAll(".employee");
+
+rows.forEach((x,i)=>{
+if(!x.active||!cards[i])return;
+
+const b=document.createElement("button");
+b.className="red";
+b.textContent="퇴사 처리";
+b.disabled=busy;
+
+b.onclick=()=>run(async()=>{
+if(!confirm(x.name+" 직원을 퇴사 처리하시겠습니까? 기존 근무 기록은 보존됩니다."))return;
+
+check(await db.rpc("deactivate_employee",{
+p_employee_id:x.id
+}));
+
+await loadDashboard();
+el("employeePage").hidden=false;
+await loadEmployees();
+msg("퇴사 처리 완료");
+});
+
+cards[i].appendChild(b);
+});
+};
+
+const menuButtons=document.querySelectorAll(".menu button");
+menuButtons[1].onclick=()=>run(openQR);
+menuButtons[2].onclick=()=>run(openGPS);
+
+el("workerHome").querySelector("button").onclick=
+()=>run(openWorkerAttendance);
+
+const originalDashboard=loadDashboard;
+
+loadDashboard=async function(){
+await originalDashboard();
+if(member().role==="worker"&&sessionStorage.getItem("gw_attendance_qr")){
+await openWorkerAttendance();
+}
+};
+
+const originalLogout=logout;
+
+logout=async function(){
+await originalLogout();
+if(!currentUser){
+sessionStorage.removeItem("gw_attendance_qr");
+}
+};
+</script>
+</html>
 </html>
