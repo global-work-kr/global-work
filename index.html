@@ -1055,6 +1055,371 @@ msg("아직 연결되지 않은 기능입니다. 다음 업데이트에서 추�
 }
 
 run(refresh);
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const payPanel=document.createElement("section");
+payPanel.className="card";
+payPanel.hidden=true;
+document.querySelector("main").appendChild(payPanel);
+
+const oldClosePanels=closePanels;
+
+closePanels=function(){
+oldClosePanels();
+payPanel.hidden=true;
+payPanel.replaceChildren();
+};
+
+function payOpen(title){
+closePanels();
+payPanel.hidden=false;
+const h=document.createElement("h2");
+h.textContent=title;
+payPanel.appendChild(h);
+payPanel.scrollIntoView({behavior:"smooth"});
+}
+
+function payInput(parent,label,type,value){
+const l=document.createElement("label");
+l.textContent=label;
+parent.appendChild(l);
+const input=document.createElement("input");
+input.type=type;
+input.value=value??"";
+parent.appendChild(input);
+return input;
+}
+
+function won(value){
+return value==null?
+"확인 필요":
+Number(value).toLocaleString("ko-KR")+"원";
+}
+
+function hours(value){
+const n=Number(value||0);
+return Math.floor(n/60)+"시간 "+n%60+"분";
+}
+
+async function openPayroll(exportMode=false){
+const e=member();
+const admin=["owner","manager"].includes(e.role);
+
+if(exportMode&&!admin){
+throw new Error("관리자 전용 기능입니다.");
+}
+
+payOpen(admin?"월별 급여 관리":"내 월별 급여");
+
+const month=payInput(
+payPanel,
+"급여 조회 월",
+"month",
+today().slice(0,7)
+);
+
+const result=document.createElement("div");
+
+async function fetchPayroll(){
+const parts=month.value.split("-");
+const year=Number(parts[0]);
+const m=Number(parts[1]);
+
+if(!year||m<1||m>12){
+throw new Error("조회할 월을 선택하세요.");
+}
+
+return check(await db.rpc(
+admin?"get_monthly_payroll":"get_my_monthly_payroll",
+{
+p_workplace_id:e.workplace_id,
+p_year:year,
+p_month:m
+}
+));
+}
+
+async function showPayroll(){
+const rows=await fetchPayroll();
+result.replaceChildren();
+
+let total=0;
+let warning=false;
+
+for(const x of rows){
+const card=document.createElement("div");
+card.className="employee";
+
+addText(card,x.employee_name);
+addText(card,"근무일수: "+x.work_days+"일");
+addText(card,"근무시간: "+hours(x.total_work_minutes));
+addText(card,"기본 급여: "+won(x.total_basic_pay));
+addText(card,"퇴근 누락: "+x.incomplete_days+"일");
+addText(card,"시급 확인 필요: "+x.missing_wage_days+"일");
+
+if(x.total_basic_pay==null||
+Number(x.incomplete_days)>0||
+Number(x.missing_wage_days)>0){
+warning=true;
+}
+
+total+=Number(x.total_basic_pay||0);
+result.appendChild(card);
+}
+
+if(!rows.length){
+addText(result,"급여 기록이 없습니다.");
+}
+
+if(admin){
+addText(result,"조회된 기본급 합계: "+won(total));
+}
+
+if(warning){
+addText(result,"주의: 미완료 기록이 있어 급여 확정 전 확인이 필요합니다.");
+}
+
+addText(result,"수당 및 세금·보험료 공제 전 기본급입니다.");
+}
+
+addButton(payPanel,"급여 조회",showPayroll,"");
+
+if(admin){
+addButton(payPanel,"엑셀 파일 다운로드",async()=>{
+const rows=await fetchPayroll();
+
+if(!window.XLSX){
+throw new Error("엑셀 기능을 불러오지 못했습니다.");
+}
+
+const data=rows.map(x=>({
+"직원 이름":x.employee_name,
+"근무일수":Number(x.work_days),
+"총 근무시간(분)":Number(x.total_work_minutes),
+"기본급(원)":x.total_basic_pay==null?
+"확인 필요":Number(x.total_basic_pay),
+"퇴근 누락":Number(x.incomplete_days),
+"시급 확인 필요":Number(x.missing_wage_days)
+}));
+
+const sheet=XLSX.utils.json_to_sheet(data);
+sheet["!cols"]=[
+{wch:20},{wch:12},{wch:20},
+{wch:18},{wch:14},{wch:18}
+];
+
+const book=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(book,sheet,"월별 기본급");
+XLSX.writeFile(book,"GLOBAL-WORK-"+month.value+".xlsx");
+});
+}
+
+payPanel.appendChild(result);
+addButton(payPanel,"닫기",async()=>closePanels(),"gray");
+
+await showPayroll();
+}
+
+async function openSchedule(){
+const e=manager();
+payOpen("사업장 근무시간 설정");
+
+const w=check(await db.from("workplaces")
+.select("start_time,end_time,break_minutes,hourly_wage")
+.eq("id",e.workplace_id)
+.single());
+
+const start=payInput(
+payPanel,"기본 출근 시간","time",
+w.start_time.slice(0,5)
+);
+
+const end=payInput(
+payPanel,"기본 퇴근 시간","time",
+w.end_time.slice(0,5)
+);
+
+const rest=payInput(
+payPanel,"휴게시간 합계(분)","number",
+w.break_minutes
+);
+
+rest.min="0";
+rest.step="1";
+
+const wage=payInput(
+payPanel,"회사 기본 시급(원)","number",
+w.hourly_wage
+);
+
+wage.min="1";
+wage.step="1";
+
+addText(payPanel,"휴게시간 1시간은 60분, 1시간 30분은 90분입니다.");
+addText(payPanel,"기존 직원의 개별 시급과 과거 근무 기록은 변경되지 않습니다.");
+
+addButton(payPanel,"근무시간 설정 저장",async()=>{
+if(!start.value||!end.value||
+rest.value===""||wage.value===""){
+throw new Error("모든 항목을 입력하세요.");
+}
+
+if(!Number.isInteger(Number(rest.value))||
+Number(rest.value)<0||
+!Number.isInteger(Number(wage.value))||
+Number(wage.value)<=0){
+throw new Error("휴게시간과 시급을 확인하세요.");
+}
+
+check(await db.rpc("set_workplace_schedule",{
+p_workplace_id:e.workplace_id,
+p_start_time:start.value,
+p_end_time:end.value,
+p_break_minutes:Number(rest.value),
+p_hourly_wage:Number(wage.value)
+}));
+
+await refresh();
+msg("근무시간 설정 저장 완료");
+},"");
+
+addButton(payPanel,"내 계정 설정",async()=>openSettings());
+addButton(payPanel,"닫기",async()=>closePanels(),"gray");
+}
+
+function localClock(value){
+if(!value)return "";
+
+return new Intl.DateTimeFormat("en-GB",{
+timeZone:"Asia/Seoul",
+hour:"2-digit",
+minute:"2-digit",
+second:"2-digit",
+hourCycle:"h23"
+}).format(new Date(value));
+}
+
+function seoulTime(date,time){
+if(!time)return null;
+return date+"T"+time+
+(time.length===5?":00":"")+"+09:00";
+}
+
+async function openEditRecord(record,name){
+manager();
+payOpen("출퇴근 기록 수정");
+
+addText(payPanel,name);
+addText(payPanel,"근무일: "+record.work_date);
+
+const cin=payInput(
+payPanel,"출근 시간","time",
+localClock(record.clock_in)
+);
+
+const cout=payInput(
+payPanel,"퇴근 시간","time",
+localClock(record.clock_out)
+);
+
+cin.step="1";
+cout.step="1";
+
+const rest=payInput(
+payPanel,"휴게시간(분)","number",
+record.break_minutes
+);
+
+rest.min="0";
+rest.step="1";
+
+const reason=payInput(
+payPanel,"수정 사유","text",""
+);
+
+reason.maxLength=500;
+
+addButton(payPanel,"수정 내용 저장",async()=>{
+if(!cin.value||!reason.value.trim()||
+rest.value===""||
+!Number.isInteger(Number(rest.value))||
+Number(rest.value)<0){
+throw new Error("출근 시간, 휴게시간, 수정 사유를 확인하세요.");
+}
+
+if(!confirm("출퇴근 기록을 수정하시겠습니까?"))return;
+
+check(await db.rpc("edit_attendance",{
+p_attendance_id:record.id,
+p_clock_in:seoulTime(record.work_date,cin.value),
+p_clock_out:seoulTime(record.work_date,cout.value),
+p_break_minutes:Number(rest.value),
+p_reason:reason.value.trim()
+}));
+
+await openAttendance();
+el("attendanceDate").value=record.work_date;
+await loadAttendance();
+msg("출퇴근 수정 완료");
+},"");
+
+addButton(payPanel,"취소",async()=>openAttendance(),"gray");
+}
+
+const oldLoadAttendance=loadAttendance;
+
+loadAttendance=async function(){
+await oldLoadAttendance();
+
+const e=manager();
+const date=el("attendanceDate").value;
+
+const workers=check(await db.from("employees")
+.select("id,name")
+.eq("workplace_id",e.workplace_id)
+.eq("role","worker"));
+
+if(!workers.length)return;
+
+const names=new Map(workers.map(x=>[x.id,x.name]));
+
+const records=check(await db.from("attendance")
+.select("id,employee_id,work_date,clock_in,clock_out,break_minutes")
+.in("employee_id",workers.map(x=>x.id))
+.eq("work_date",date));
+
+const list=el("attendanceList");
+
+const title=document.createElement("h3");
+title.textContent="출퇴근 기록 수정";
+list.appendChild(title);
+
+for(const r of records){
+const card=document.createElement("div");
+card.className="employee";
+
+addText(card,names.get(r.employee_id)||"직원");
+addText(card,"출근: "+formatTime(r.clock_in));
+addText(card,"퇴근: "+formatTime(r.clock_out));
+addText(card,"휴게시간: "+r.break_minutes+"분");
+
+addButton(card,"출퇴근 시간 수정",async()=>{
+await openEditRecord(r,names.get(r.employee_id)||"직원");
+});
+
+list.appendChild(card);
+}
+};
+
+const payMenu=document.querySelectorAll(".menu button");
+
+payMenu[4].onclick=()=>run(()=>openPayroll(false));
+payMenu[5].onclick=()=>run(()=>openPayroll(true));
+payMenu[8].onclick=()=>run(openSchedule);
+
+document.querySelectorAll("#workerHome button")[1].onclick=
+()=>run(()=>openPayroll(false));
+</script>
 </script>
 </body>
 </html>
