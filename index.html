@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b35">
+<title>GLOBAL WORK</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#f0f5f3;
+color:#173b35;
+}
+header{
+background:#123b35;
+color:white;
+padding:30px 20px;
+text-align:center;
+}
+h1{margin:0;font-size:30px}
+main{
+max-width:480px;
+margin:auto;
+padding:20px;
+}
+.card{
+background:white;
+padding:24px;
+border-radius:18px;
+margin-bottom:18px;
+box-shadow:0 4px 18px #0000000d;
+}
+input,select,button{
+width:100%;
+padding:15px;
+margin:7px 0;
+border-radius:10px;
+font-size:16px;
+}
+input,select{
+border:1px solid #ccd8d3;
+background:white;
+}
+button{
+border:0;
+background:#16834c;
+color:white;
+font-weight:bold;
+}
+.secondary{background:#245b80}
+footer{
+text-align:center;
+color:#687b73;
+font-size:12px;
+padding:20px;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>GLOBAL WORK</h1>
+<p>글로벌 출퇴근 · 급여 관리</p>
+</header>
+<main>
+<div class="card">
+<h2>환영합니다</h2>
+<label for="language">언어 / Language</label>
+<select id="language">
+<option value="ko">한국어</option>
+<option value="vi">Tiếng Việt</option>
+<option value="th">ภาษาไทย</option>
+<option value="lo">ພາສາລາວ</option>
+<option value="km">ភាសាខ្មែរ</option>
+</select>
+<h3>로그인</h3>
+<input type="email" placeholder="이메일" autocomplete="email">
+<input type="password" placeholder="비밀번호" autocomplete="current-password">
+<button onclick="notice()">로그인</button>
+<button class="secondary" onclick="notice()">사업주 회원가입</button>
+<button class="secondary" onclick="notice()">근로자 가입</button>
+</div>
+<div class="card">
+<h3>GLOBAL WORK 주요 기능</h3>
+<p>✓ QR코드 출퇴근</p>
+<p>✓ GPS 위치 인증</p>
+<p>✓ 직원 및 근태 관리</p>
+<p>✓ 월별 급여 계산</p>
+<p>✓ 실시간 출퇴근 알림</p>
+<p>✓ 5개국 언어 지원 예정</p>
+</div>
+</main>
+<footer>© 2026 GLOBAL WORK</footer>
+<script>
+function notice(){
+alert("현재 화면 테스트 단계입니다. 서버 연결 후 이용 가능합니다.");
+}
+</script>
+</body>
+</html>
