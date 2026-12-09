@@ -131,7 +131,7 @@ body *{visibility:hidden}
 <button class="gray" onclick="run(openSettings)">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.2</footer>
+<footer>© 2026 GLOBAL WORK · V9.3</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -925,7 +925,12 @@ wage.min="1";
 previewPay(panel,{value:today()},start,end,rest,wage);
 text(panel,"기존 직원의 개별 시급과 과거 기록은 유지됩니다.","small");
 
+const saveStatus=text(panel,"","p");
+saveStatus.setAttribute("role","status");
+saveStatus.style.color="#176344";
+for(const input of [start,end,rest,wage])input.addEventListener("input",()=>{saveStatus.textContent="";});
 button(panel,"근무시간 설정 저장",async()=>{
+saveStatus.textContent="";
 await rpc("set_workplace_schedule",{
 p_workplace_id:e.workplace_id,
 p_start_time:timeValue(start.value),
@@ -934,8 +939,7 @@ p_break_minutes:integer(rest),
 p_hourly_wage:integer(wage,1)
 });
 
-await refresh();
-msg("근무시간 설정 저장 완료");
+saveStatus.textContent="✓ 근무시간 설정 저장 완료";
 });
 
 button(panel,"내 계정 설정",openSettings,"blue");
