@@ -69,6 +69,7 @@ button:active:not(:disabled){filter:brightness(.85)}
 .gw-feedback{font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:0 0 8px;color:#176344}
 .gw-feedback:empty{display:none}.gw-feedback.error{color:#b43d35}
 .gw-feedback.pending{color:#64756e}
+.gw-calendar .holiday:not(.selected){color:#b43d35;background:#fff0ee}.gw-calendar .event-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.gw-calendar button{min-height:76px}
 </style>
 </head>
 <body>
@@ -142,7 +143,7 @@ button:active:not(:disabled){filter:brightness(.85)}
 <button class="gray" onclick="run(openSettings,this)">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.5</footer>
+<footer>© 2026 GLOBAL WORK · V9.6</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -848,6 +849,15 @@ await loadDashboard();
 msg(action==="in"?"출근 기록 완료":"퇴근 기록 완료");
 }
 
+function exportAttendanceRow(r,name){
+const complete=!!(r.clock_in&&r.clock_out);
+const elapsed=complete?Math.floor((new Date(r.clock_out)-new Date(r.clock_in))/60000):null;
+const valid=complete&&Number.isFinite(elapsed)&&elapsed>=0&&r.break_minutes!=null&&Number(r.break_minutes)>=0;
+const minutes=valid?Math.max(0,elapsed-Number(r.break_minutes)):null;
+const wage=r.hourly_wage_snapshot==null?null:Number(r.hourly_wage_snapshot);
+const pay=minutes!=null&&wage>0?Math.round(minutes*wage/60):null;
+return [name,r.work_date,clock(r.clock_in),clock(r.clock_out),r.break_minutes??"확인 필요",minutes==null?"확인 필요":minutes/60,wage??"확인 필요",pay??"확인 필요",!complete?"퇴근 누락":pay==null?"확인 필요":"완료"];
+}
 async function openPayroll(){
 const e=member();
 const admin=["owner","manager"].includes(e.role);
@@ -909,29 +919,35 @@ if(admin){
 button(panel,"엑셀 파일 다운로드",async()=>{
 if(!window.XLSX)throw new Error("엑셀 기능을 불러오지 못했습니다.");
 
+const selectedMonth=month.value;
 const rows=await fetchRows();
-
-const data=rows.map(x=>({
-"직원 이름":x.employee_name,
-"근무일수":Number(x.work_days),
-"총 근무시간(시간)":x.total_work_minutes==null?
-"확인 필요":Number(x.total_work_minutes)/60,
-"기본급(원)":x.total_basic_pay==null?
-"확인 필요":Number(x.total_basic_pay),
-"퇴근 누락":Number(x.incomplete_days),
-"시급 확인 필요":Number(x.missing_wage_days)
-}));
-
-const sheet=XLSX.utils.json_to_sheet(data);
-sheet["!cols"]=[{wch:20},{wch:12},{wch:22},{wch:18},{wch:14},{wch:18}];
-
-for(let i=2;i<=data.length+1;i++){
-if(sheet["C"+i]?.t==="n")sheet["C"+i].z="0.00";
-}
-
+const w=await company();
+const staff=await workers();
+const [y,m]=selectedMonth.split("-").map(Number);
+const next=new Date(Date.UTC(y,m,1));
+const first=selectedMonth+"-01",last=calendarKey(next.getUTCFullYear(),next.getUTCMonth(),1);
+const records=[];
+for(let i=0;i<staff.length;i+=40){
+const ids=staff.slice(i,i+40).map(x=>x.id);
+for(let offset=0;;offset+=500){
+const batch=check(await db.from("attendance").select("id,employee_id,work_date,clock_in,clock_out,break_minutes,hourly_wage_snapshot").in("employee_id",ids).gte("work_date",first).lt("work_date",last).order("work_date").order("id").range(offset,offset+499));
+records.push(...batch);if(batch.length<500)break;
+}}
+const names=new Map(staff.map(x=>[x.id,x.name]));
+const detail=records.map(r=>exportAttendanceRow(r,names.get(r.employee_id)||"직원"));
+const summary=rows.map(x=>[x.employee_name,Number(x.work_days),x.total_work_minutes==null?"확인 필요":Number(x.total_work_minutes)/60,x.total_basic_pay==null?"확인 필요":Number(x.total_basic_pay),Number(x.incomplete_days),Number(x.missing_wage_days)]);
+const warning=rows.some(x=>x.total_basic_pay==null||Number(x.incomplete_days)>0||Number(x.missing_wage_days)>0);
+const total=summary.reduce((a,r)=>a+(typeof r[3]==="number"?r[3]:0),0);
 const book=XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(book,sheet,"월별 기본급");
-XLSX.writeFile(book,"GLOBAL-WORK-"+month.value+".xlsx");
+const meta=[["사업장",w.name],["급여 조회 월",selectedMonth],["안내","수당 및 공제 전 기본급 / 미완료 기록 확인 필요"]];
+const sheet=XLSX.utils.aoa_to_sheet([...meta,["직원 이름","근무일수","총 근무시간(시간)","기본급(원)","퇴근 누락","시급 확인 필요"],...summary,[warning?"확인된 기본급 소계":"전체 기본급 합계",null,null,total]]);
+const daily=XLSX.utils.aoa_to_sheet([...meta,["직원 이름","근무일","출근","퇴근","휴게시간(분)","실제 근무시간(시간)","적용 시급(원)","기본급(원)","상태"],...detail]);
+function formatSheet(sh,cols,widths){sh["!cols"]=widths.map(wch=>({wch}));const range=XLSX.utils.decode_range(sh["!ref"]);for(let r=4;r<=range.e.r;r++)for(const [c,z] of cols){const cell=sh[XLSX.utils.encode_cell({r,c})];if(cell?.t==="n")cell.z=z;}}
+formatSheet(sheet,[[2,"0.00"],[3,"#,##0"]],[24,14,24,20,14,20]);
+formatSheet(daily,[[5,"0.00"],[6,"#,##0"],[7,"#,##0"]],[24,14,12,12,18,24,18,18,24]);
+XLSX.utils.book_append_sheet(book,sheet,"월별 기본급");XLSX.utils.book_append_sheet(book,daily,"일별 출퇴근");
+XLSX.writeFile(book,"GLOBAL-WORK-"+selectedMonth+".xlsx");
+msg("엑셀 다운로드 완료");
 },"blue");
 }
 
@@ -1450,6 +1466,9 @@ b.type="button";b.dataset.route=fn.name;
 }
 closeButton();
 }
+const holidayDates={
+"2026-01-01":"신정","2026-02-16":"설 연휴","2026-02-17":"설날","2026-02-18":"설 연휴","2026-03-01":"삼일절","2026-03-02":"대체공휴일","2026-05-01":"노동절","2026-05-05":"어린이날","2026-05-24":"부처님오신날","2026-05-25":"대체공휴일","2026-06-03":"지방선거일","2026-06-06":"현충일","2026-07-17":"제헌절","2026-08-15":"광복절","2026-08-17":"대체공휴일","2026-09-24":"추석 연휴","2026-09-25":"추석","2026-09-26":"추석 연휴","2026-10-03":"개천절","2026-10-05":"대체공휴일","2026-10-09":"한글날","2026-12-25":"성탄절",
+"2027-01-01":"신정","2027-02-06":"설 연휴","2027-02-07":"설날","2027-02-08":"설 연휴","2027-02-09":"대체공휴일","2027-03-01":"삼일절","2027-05-01":"노동절","2027-05-03":"대체공휴일","2027-05-05":"어린이날","2027-05-13":"부처님오신날","2027-06-06":"현충일","2027-07-17":"제헌절","2027-07-19":"대체공휴일","2027-08-15":"광복절","2027-08-16":"대체공휴일","2027-09-14":"추석 연휴","2027-09-15":"추석","2027-09-16":"추석 연휴","2027-10-03":"개천절","2027-10-04":"대체공휴일","2027-10-09":"한글날","2027-10-11":"대체공휴일","2027-12-25":"성탄절","2027-12-27":"대체공휴일"};
 function calendarKey(y,m,d){
 return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
 }
@@ -1495,6 +1514,9 @@ if(key===today())b.classList.add("current");if(key===selected)b.classList.add("s
 const work=workdays.find(x=>x.work_date===key);
 if(work)text(b,work.day_type==="work"?"근무":"휴무","small");
 const count=events.filter(x=>x.event_date===key).length;
+if(holidayDates[key]){b.classList.add("holiday");text(b,holidayDates[key],"small");}
+const dayEvents=events.filter(x=>x.event_date===key);
+for(const item of dayEvents.slice(0,2)){const n=text(b,item.title,"small");n.className="event-title";}
 if(count)text(b,"● "+count+"건","small");
 b.setAttribute("aria-label",key+" 일정 "+count+"건");
 }
@@ -1502,6 +1524,8 @@ b.setAttribute("aria-label",key+" 일정 "+count+"건");
 function showDetail(){
 detail.replaceChildren();const date=selected;
 text(detail,date+" 일정","h3");
+if(holidayDates[date])text(detail,holidayDates[date]+" (공휴일)","strong");
+if(![2026,2027].includes(year))text(detail,"이 연도의 공휴일 자료는 아직 제공되지 않습니다.","small");
 const work=workdays.find(x=>x.work_date===date);
 text(detail,"근무 구분: "+(work?.day_type==="work"?"근무일":work?.day_type==="off"?"휴무일":"미등록"));
 button(detail,"근무일 · 휴무일 · 직원 휴가 설정",()=>openLeaveCalendar(date),"blue");
