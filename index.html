@@ -75,6 +75,7 @@ button:active:not(:disabled){filter:brightness(.85)}
 .gw-calendar .holiday:not(.selected){color:#b43d35;background:#fff0ee}.gw-calendar .event-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.gw-calendar button{min-height:76px}
 header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width:auto;min-width:64px;min-height:65px;margin:0;padding:8px;background:#245b50;color:white}#headerBell span{display:block;font-size:14px}#headerBell:active{background:#16834c}header h1{padding:0 65px;font-size:clamp(16px,4vw,28px)}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
 <header>
@@ -148,7 +149,7 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.9</footer>
+<footer>© 2026 GLOBAL WORK · V10.0</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -171,6 +172,7 @@ let currentUser=null;
 let busy=false;
 let settingsRoute=false;
 let workerToken=null;
+let scanSession=null;
 
 const panel=el("panel");
 const langs={ko:"한국어",vi:"베트남어",th:"태국어",lo:"라오스어",km:"캄보디아어"};
@@ -302,6 +304,7 @@ return c;
 }
 
 function closePanel(){
+stopScanner();
 panel.hidden=true;
 panel.replaceChildren();
 workerToken=null;
@@ -824,6 +827,7 @@ text(panel,tr("오늘 출퇴근이 완료되었습니다."));
 
 }else if(!token||token!==w.qr_token){
 text(panel,tr("사업장 고정 QR코드를 휴대폰 카메라로 찍어주세요."));
+button(panel,r?.clock_in?"QR 퇴근 촬영":"QR 출근 촬영",()=>startScanner(w,r?.clock_in?"out":"in"),r?.clock_in?"red":"");
 
 }else if(w.latitude==null||w.longitude==null||w.gps_radius!==50){
 text(panel,tr("사업주가 GPS 위치를 먼저 설정해야 합니다."));
@@ -1589,6 +1593,38 @@ button(form,"취소",async()=>form.replaceChildren(),"gray");form.scrollIntoView
 }
 await reload();
 }
+
+
+Object.assign(workerTranslations,{
+"QR 출근 촬영":["Quét QR vào ca","สแกน QR เข้างาน","ສະແກນ QR ເຂົ້າວຽກ","ស្កេន QR ចូលធ្វើការ"],
+"QR 퇴근 촬영":["Quét QR ra ca","สแกน QR ออกงาน","ສະແກນ QR ອອກວຽກ","ស្កេន QR ចេញពីការងារ"],
+"QR코드를 화면에 맞춰주세요.":["Đưa mã QR vào khung hình.","วาง QR ในกรอบ","ວາງ QR ໃນກອບ","ដាក់ QR ក្នុងស៊ុម"],
+"카메라 종료":["Tắt camera","ปิดกล้อง","ປິດກ້ອງ","បិទកាមេរ៉ា"],
+"카메라를 사용할 수 없습니다. 권한을 확인하세요.":["Không thể mở camera. Kiểm tra quyền truy cập.","เปิดกล้องไม่ได้ ตรวจสอบสิทธิ์","ເປີດກ້ອງບໍ່ໄດ້ ກວດສິດ","មិនអាចបើកកាមេរ៉ា សូមពិនិត្យសិទ្ធិ"],
+"다른 사업장 또는 잘못된 QR코드입니다.":["Mã QR không hợp lệ hoặc thuộc nơi làm việc khác.","QR ไม่ถูกต้องหรือเป็นของที่ทำงานอื่น","QR ບໍ່ຖືກຕ້ອງ ຫຼື ຂອງບ່ອນອື່ນ","QR មិនត្រឹមត្រូវ ឬជារបស់កន្លែងការងារផ្សេង"],
+"QR 인식 기능을 불러오지 못했습니다.":["Không tải được chức năng quét QR.","โหลดตัวสแกน QR ไม่ได้","ໂຫຼດຕົວສະແກນ QR ບໍ່ໄດ້","មិនអាចផ្ទុកកម្មវិធីស្កេន QR"]
+});
+function stopScanner(){
+ const s=scanSession;scanSession=null;if(!s)return;
+ cancelAnimationFrame(s.frame);s.stream?.getTracks().forEach(t=>t.stop());s.video.srcObject=null;s.box.remove();
+}
+function parseAttendanceQR(raw){
+ try{const u=new URL(raw),base=new URL(APP_URL);if(u.origin!==base.origin||u.pathname!==base.pathname)return null;const t=u.searchParams.get("qr");return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t||"")?t.toLowerCase():null;}catch{return null;}
+}
+async function startScanner(w,action){
+ stopScanner();
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error(tr("카메라를 사용할 수 없습니다. 권한을 확인하세요."));
+ if(typeof window.jsQR!=="function")throw new Error(tr("QR 인식 기능을 불러오지 못했습니다."));
+ const box=card(panel),video=document.createElement("video");video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("playsinline","");video.style.cssText="width:100%;max-height:340px;background:#111;border-radius:12px";box.appendChild(video);
+ const info=text(box,tr("QR코드를 화면에 맞춰주세요."));button(box,"카메라 종료",async()=>stopScanner(),"gray");
+ const s={box,video,stream:null,frame:0};scanSession=s;
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});if(scanSession!==s){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;video.srcObject=stream;await video.play();}catch(e){stopScanner();throw new Error(tr("카메라를 사용할 수 없습니다. 권한을 확인하세요."));}
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});let last=0;
+ function tick(now){if(scanSession!==s)return;s.frame=requestAnimationFrame(tick);if(busy||now-last<180||video.readyState<2||!video.videoWidth)return;last=now;
+ try{const scale=Math.min(1,640/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);ctx.drawImage(video,0,0,canvas.width,canvas.height);const im=ctx.getImageData(0,0,canvas.width,canvas.height);const qr=window.jsQR(im.data,im.width,im.height,{inversionAttempts:"attemptBoth"});if(!qr)return;const token=parseAttendanceQR(qr.data);if(!token||token!==String(w.qr_token).toLowerCase()){info.textContent=tr("다른 사업장 또는 잘못된 QR코드입니다.");return;}stopScanner();workerToken=token;run(()=>submitAttendance(action));}catch(e){stopScanner();msg("오류: "+koreanError(e));}}
+ s.frame=requestAnimationFrame(tick);
+}
+window.addEventListener("pagehide",stopScanner);document.addEventListener("visibilitychange",()=>{if(document.hidden)stopScanner();});
 
 run(refresh);
 </script>
