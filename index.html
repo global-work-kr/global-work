@@ -57,7 +57,7 @@ body *{visibility:hidden}
 .gw-calendar .current{outline:2px solid #16834c;outline-offset:-2px}
 .gw-month{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;gap:8px}
 .gw-note{width:100%;min-height:100px;padding:12px;border:1px solid #b8ccc2;border-radius:10px;font:inherit}
-.gw-settings button{text-align:left;background:#edf4ef;color:#173b35}
+.gw-settings{display:flex;flex-direction:column;gap:14px}.gw-settings button{display:block;position:relative;min-height:64px;margin:0;text-align:left;background:#edf4ef;color:#173b35;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -106,12 +106,12 @@ body *{visibility:hidden}
 
 <h3>관리 메뉴</h3>
 <div class="menu">
-<button onclick="run(openEmployees)"><span>👥</span>입사·퇴사 관리</button>
-<button onclick="run(openQR)"><span>▦</span>고정 QR코드</button>
-<button onclick="run(openAttendance)"><span>🕒</span>출퇴근 관리</button>
-<button onclick="run(openPayroll)"><span>💰</span>급여 관리</button>
-<button onclick="run(openCalendar)"><span>📅</span>캘린더</button>
-<button onclick="run(openManagerSettings)"><span>⚙</span>설정</button>
+<button onclick="settingsRoute=false;run(openEmployees)"><span>👥</span>입사·퇴사 관리</button>
+<button onclick="settingsRoute=false;run(openQR)"><span>▦</span>고정 QR코드</button>
+<button onclick="settingsRoute=false;run(openAttendance)"><span>🕒</span>출퇴근 관리</button>
+<button onclick="settingsRoute=false;run(openPayroll)"><span>💰</span>급여 관리</button>
+<button onclick="settingsRoute=false;run(openCalendar)"><span>📅</span>캘린더</button>
+<button onclick="settingsRoute=false;run(openManagerSettings)"><span>⚙</span>설정</button>
 </div>
 </div>
 
@@ -131,7 +131,7 @@ body *{visibility:hidden}
 <button class="gray" onclick="run(openSettings)">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.1</footer>
+<footer>© 2026 GLOBAL WORK · V9.2</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -146,6 +146,7 @@ const db=window.supabase.createClient(
 let memberships=[];
 let currentUser=null;
 let busy=false;
+let settingsRoute=false;
 let workerToken=null;
 
 const panel=el("panel");
@@ -233,13 +234,18 @@ l.appendChild(s);
 return s;
 }
 
+function formatTimeInput(value){
+const digits=String(value??"").replace(/\D/g,"").slice(0,4);
+return digits.length>2?digits.slice(0,2)+":"+digits.slice(2):digits;
+}
 function timeField(parent,label,value=""){
-const i=field(parent,label,"text",value.replace(/:/g,"").slice(0,4));
+const i=field(parent,label,"text",formatTimeInput(value));
 i.inputMode="numeric";
-i.maxLength=4;
+i.maxLength=5;
 i.className="timebox";
-i.placeholder="0700";
+i.placeholder="07:00";
 i.autocomplete="off";
+i.addEventListener("input",()=>{const v=formatTimeInput(i.value);if(i.value!==v)i.value=v;});
 return i;
 }
 
@@ -260,12 +266,13 @@ function openPanel(title){
 closePanel();
 panel.hidden=false;
 text(panel,title,"h2");
-panel.scrollIntoView({behavior:"smooth"});
+panel.scrollIntoView({behavior:"instant",block:"start"});
 return panel;
 }
 
 function closeButton(){
-button(panel,"닫기",async()=>closePanel(),"gray");
+if(settingsRoute && panel.querySelector("h2")?.textContent!=="설정")button(panel,"설정으로 돌아가기",openManagerSettings,"blue");
+button(panel,"닫기",async()=>{settingsRoute=false;closePanel();},"gray");
 }
 
 function today(){
@@ -369,6 +376,7 @@ msg("로그아웃 완료");
 }
 
 async function refresh(){
+settingsRoute=false;
 closePanel();
 
 ["loginPage","setupPage","dashboard","accountPage"]
@@ -454,6 +462,7 @@ return check(await db.from("attendance")
 }
 
 async function loadDashboard(){
+settingsRoute=false;
 closePanel();
 const e=member();
 const admin=["owner","manager"].includes(e.role);
@@ -905,15 +914,15 @@ openPanel("사업장 근무시간 설정");
 
 const w=await company();
 
-const start=timeField(panel,"기본 출근 시간 (0700)",w.start_time||"0700");
-const end=timeField(panel,"기본 퇴근 시간 (1800)",w.end_time||"1800");
+const start=timeField(panel,"기본 출근 시간 (07:00)",w.start_time||"0700");
+const end=timeField(panel,"기본 퇴근 시간 (17:00)",w.end_time||"1700");
 const rest=field(panel,"휴게시간 합계(분)","number",w.break_minutes??90);
 const wage=field(panel,"회사 기본 시급(원)","number",w.hourly_wage);
 
 rest.min="0";
 wage.min="1";
 
-text(panel,"90분 = 1.5시간");
+previewPay(panel,{value:today()},start,end,rest,wage);
 text(panel,"기존 직원의 개별 시급과 과거 기록은 유지됩니다.","small");
 
 button(panel,"근무시간 설정 저장",async()=>{
@@ -1086,8 +1095,8 @@ openPanel("출퇴근 기록 수정");
 text(panel,name,"h3");
 text(panel,"근무일: "+r.work_date);
 
-const cin=timeField(panel,"출근 시간 (예: 0700)",clock(r.clock_in));
-const cout=timeField(panel,"퇴근 시간 (예: 1800)",clock(r.clock_out));
+const cin=timeField(panel,"출근 시간 (예: 07:00)",clock(r.clock_in));
+const cout=timeField(panel,"퇴근 시간 (예: 17:00)",clock(r.clock_out));
 const rest=field(panel,"실제 휴게시간(분)","number",r.break_minutes??"");
 const reason=field(panel,"수정 사유","text");
 
@@ -1109,8 +1118,8 @@ if(!confirm("출퇴근 기록을 수정하시겠습니까?"))return;
 
 await rpc("edit_attendance",{
 p_attendance_id:r.id,
-p_clock_in:cin.value===clock(r.clock_in).replace(":","")?r.clock_in:stamp(r.work_date,cin.value),
-p_clock_out:cout.value===clock(r.clock_out).replace(":","")?r.clock_out:stamp(r.work_date,cout.value),
+p_clock_in:cin.value===clock(r.clock_in)?r.clock_in:stamp(r.work_date,cin.value),
+p_clock_out:cout.value===clock(r.clock_out)?r.clock_out:stamp(r.work_date,cout.value),
 p_break_minutes:integer(rest),
 p_reason:reason.value.trim()
 });
@@ -1155,7 +1164,7 @@ wage.dispatchEvent(new Event("input"));
 };
 
 const start=timeField(panel,"해당일 기준 출근 시간",w.start_time||"0700");
-const end=timeField(panel,"해당일 기준 퇴근 시간",w.end_time||"1800");
+const end=timeField(panel,"해당일 기준 퇴근 시간",w.end_time||"1700");
 const reason=field(panel,"등록 사유","text");
 
 text(panel,"과거 근무를 등록할 때는 당시 시급과 근무시간을 확인하세요.","small");
@@ -1400,14 +1409,17 @@ closeButton();
 
 
 async function openManagerSettings(){
-manager();openPanel("설정");
+manager();settingsRoute=true;openPanel("설정");
 const list=document.createElement("div");list.className="gw-settings";panel.appendChild(list);
 for(const [label,fn] of [
 ["GPS 위치 설정",openGPS],["근무시간 · 휴게시간 · 기본 시급",openSchedule],
 ["엑셀 다운로드",openPayroll],["수동 출퇴근 등록",openManual],
 ["출퇴근 수정 이력",openEditHistory],["알림 관리",openNotifications],
 ["내 계정 및 비밀번호",openSettings],["로그아웃",logout]
-])button(list,label,()=>fn());
+]){
+const b=button(list,label,async()=>{await fn();});
+b.type="button";b.dataset.route=fn.name;
+}
 closeButton();
 }
 function calendarKey(y,m,d){
@@ -1485,7 +1497,7 @@ function showForm(item){
 form.replaceChildren();text(form,item?"일정 수정":"새 일정 등록","h3");text(form,date);
 const name=field(form,"일정 제목","text",item?.title||"");name.maxLength=100;
 const type=choice(form,"일정 종류",Object.entries(types));type.value=item?.event_type||"general";
-const time=timeField(form,"일정 시간 (선택, 예: 0700)",item?.event_time||"");
+const time=timeField(form,"일정 시간 (선택, 예: 07:00)",item?.event_time||"");
 const label=text(form,"일정 내용","label");const note=document.createElement("textarea");note.className="gw-note";note.maxLength=2000;note.value=item?.note||"";label.appendChild(note);
 button(form,"일정 저장",async()=>{
 if(!name.value.trim())throw new Error("일정 제목을 입력하세요.");
