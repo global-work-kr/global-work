@@ -128,22 +128,22 @@ button:active:not(:disabled){filter:brightness(.85)}
 </div>
 
 <div id="workerHome" hidden>
-<h3>오늘의 출퇴근</h3>
+<h3 data-ko="오늘의 출퇴근">오늘의 출퇴근</h3>
 <p id="workerClockIn"></p>
 <p id="workerClockOut"></p>
-<button onclick="run(openWorkerAttendance,this)">QR 출퇴근</button>
-<button class="blue" onclick="run(openPayroll,this)">내 급여 확인</button>
+<button onclick="run(openWorkerAttendance,this)" data-ko="QR 출퇴근">QR 출퇴근</button>
+<button class="blue" onclick="run(openPayroll,this)" data-ko="내 급여 확인">내 급여 확인</button>
 </div>
 
-<button class="gray" onclick="run(refresh,this)">새로고침</button>
+<button class="gray" onclick="run(refresh,this)" data-ko="새로고침">새로고침</button>
 </section>
 
 <section class="card" id="panel" hidden></section>
 <section class="card" id="accountPage" hidden>
-<button class="gray" onclick="run(openSettings,this)">내 계정 설정</button>
+<button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V9.6</footer>
+<footer>© 2026 GLOBAL WORK · V9.7</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -154,6 +154,12 @@ const db=window.supabase.createClient(
 "sb_publishable_tZpWxx3iGBwdAJq17nkpAQ_aNK3Gu7z",
 {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
+
+let uiLang="ko";
+const workerTranslations={"근로자 화면": ["Màn hình nhân viên", "หน้าพนักงาน", "ໜ້າພະນັກງານ", "ទំព័របុគ្គលិក"], "오늘의 출퇴근": ["Chấm công hôm nay", "ลงเวลาวันนี้", "ລົງເວລາມື້ນີ້", "វត្តមានថ្ងៃនេះ"], "출근": ["Giờ vào", "เวลาเข้างาน", "ເວລາເຂົ້າວຽກ", "ម៉ោងចូលធ្វើការ"], "퇴근": ["Giờ ra", "เวลาออกงาน", "ເວລາເລີກວຽກ", "ម៉ោងចេញពីការងារ"], "QR 출퇴근": ["Chấm công bằng QR", "ลงเวลาด้วย QR", "ລົງເວລາດ້ວຍ QR", "កត់វត្តមានដោយ QR"], "내 급여 확인": ["Xem lương của tôi", "ดูค่าจ้างของฉัน", "ເບິ່ງຄ່າຈ້າງຂອງຂ້ອຍ", "មើលប្រាក់ឈ្នួលរបស់ខ្ញុំ"], "새로고침": ["Làm mới", "รีเฟรช", "ໂຫຼດໃໝ່", "ផ្ទុកឡើងវិញ"], "내 계정 설정": ["Cài đặt tài khoản", "ตั้งค่าบัญชี", "ຕັ້ງຄ່າບັນຊີ", "ការកំណត់គណនី"], "QR · GPS 출퇴근": ["Chấm công QR · GPS", "ลงเวลา QR · GPS", "ລົງເວລາ QR · GPS", "កត់វត្តមាន QR · GPS"], "오늘 출퇴근이 완료되었습니다.": ["Đã hoàn tất chấm công hôm nay.", "ลงเวลาวันนี้ครบแล้ว", "ລົງເວລາມື້ນີ້ຄົບແລ້ວ", "បានកត់វត្តមានថ្ងៃនេះរួចរាល់។"], "사업장 고정 QR코드를 휴대폰 카메라로 찍어주세요.": ["Quét mã QR tại nơi làm việc bằng camera điện thoại.", "สแกน QR ที่ทำงานด้วยกล้องโทรศัพท์", "ສະແກນ QR ບ່ອນເຮັດວຽກດ້ວຍກ້ອງໂທລະສັບ", "ស្កេន QR នៅកន្លែងធ្វើការដោយកាមេរ៉ាទូរស័ព្ទ។"], "사업주가 GPS 위치를 먼저 설정해야 합니다.": ["Chủ cơ sở cần cài đặt GPS trước.", "นายจ้างต้องตั้งค่า GPS ก่อน", "ນາຍຈ້າງຕ້ອງຕັ້ງ GPS ກ່ອນ", "និយោជកត្រូវកំណត់ GPS ជាមុន។"], "사업주가 기본 휴게시간을 먼저 설정해야 합니다.": ["Chủ cơ sở cần cài đặt giờ nghỉ trước.", "นายจ้างต้องตั้งเวลาพักก่อน", "ນາຍຈ້າງຕ້ອງຕັ້ງເວລາພັກກ່ອນ", "និយោជកត្រូវកំណត់ម៉ោងសម្រាកជាមុន។"], "QR 확인 완료. GPS 인증 후 기록됩니다.": ["Đã xác nhận QR. Sẽ ghi nhận sau khi xác minh GPS.", "ยืนยัน QR แล้ว จะบันทึกหลังตรวจสอบ GPS", "ຢືນຢັນ QR ແລ້ວ ຈະບັນທຶກຫຼັງກວດ GPS", "បានបញ្ជាក់ QR។ នឹងកត់ត្រាបន្ទាប់ពីផ្ទៀងផ្ទាត់ GPS។"], "출근하기": ["Chấm công vào", "เข้างาน", "ເຂົ້າວຽກ", "ចូលធ្វើការ"], "퇴근하기": ["Chấm công ra", "ออกงาน", "ເລີກວຽກ", "ចេញពីការងារ"], "출근 기록 완료": ["Đã ghi giờ vào", "บันทึกเวลาเข้าแล้ว", "ບັນທຶກເຂົ້າວຽກແລ້ວ", "បានកត់ម៉ោងចូល។"], "퇴근 기록 완료": ["Đã ghi giờ ra", "บันทึกเวลาออกแล้ว", "ບັນທຶກເລີກວຽກແລ້ວ", "បានកត់ម៉ោងចេញ។"], "QR코드를 다시 찍어주세요.": ["Vui lòng quét lại QR.", "กรุณาสแกน QR อีกครั้ง", "ກະລຸນາສະແກນ QR ອີກຄັ້ງ", "សូមស្កេន QR ម្តងទៀត។"], "GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.": ["GPS không chính xác. Hãy thử lại ngoài trời.", "GPS ไม่แม่นยำ ลองใหม่กลางแจ้ง", "GPS ບໍ່ແມ່ນຍຳ ລອງໃໝ່ຢູ່ກາງແຈ້ງ", "GPS មិនច្បាស់។ សូមសាកល្បងនៅខាងក្រៅ។"], "내 월별 급여": ["Lương tháng của tôi", "ค่าจ้างรายเดือนของฉัน", "ຄ່າຈ້າງລາຍເດືອນຂອງຂ້ອຍ", "ប្រាក់ឈ្នួលប្រចាំខែរបស់ខ្ញុំ"], "급여 조회 월": ["Tháng tính lương", "เดือนค่าจ้าง", "ເດືອນຄ່າຈ້າງ", "ខែគិតប្រាក់ឈ្នួល"], "급여 조회": ["Xem lương", "ดูค่าจ้าง", "ເບິ່ງຄ່າຈ້າງ", "មើលប្រាក់ឈ្នួល"], "근무일수": ["Số ngày làm", "จำนวนวันทำงาน", "ຈຳນວນມື້ເຮັດວຽກ", "ចំនួនថ្ងៃធ្វើការ"], "실제 근무시간": ["Giờ làm thực tế", "ชั่วโมงทำงานจริง", "ຊົ່ວໂມງເຮັດວຽກຈິງ", "ម៉ោងធ្វើការជាក់ស្តែង"], "기본 급여": ["Lương cơ bản", "ค่าจ้างพื้นฐาน", "ຄ່າຈ້າງພື້ນຖານ", "ប្រាក់ឈ្នួលមូលដ្ឋាន"], "퇴근 누락": ["Thiếu giờ ra", "ขาดเวลาออก", "ຂາດເວລາເລີກວຽກ", "ខ្វះម៉ោងចេញ"], "시급 확인 필요": ["Cần kiểm tra lương giờ", "ต้องตรวจสอบค่าจ้างรายชั่วโมง", "ຕ້ອງກວດຄ່າຈ້າງລາຍຊົ່ວໂມງ", "ត្រូវពិនិត្យប្រាក់ឈ្នួលក្នុងមួយម៉ោង"], "급여 기록이 없습니다.": ["Không có dữ liệu lương.", "ไม่มีข้อมูลค่าจ้าง", "ບໍ່ມີຂໍ້ມູນຄ່າຈ້າງ", "គ្មានទិន្នន័យប្រាក់ឈ្នួល។"], "미완료 또는 계산 불가 기록을 확인하세요.": ["Kiểm tra bản ghi chưa hoàn tất hoặc không tính được.", "ตรวจสอบรายการที่ไม่ครบหรือคำนวณไม่ได้", "ກວດບັນທຶກທີ່ບໍ່ຄົບ ຫຼືຄິດໄລ່ບໍ່ໄດ້", "ពិនិត្យកំណត់ត្រាមិនពេញលេញ ឬមិនអាចគណនា។"], "수당 및 세금·보험료 공제 전 기본급입니다.": ["Lương cơ bản trước phụ cấp và khấu trừ thuế, bảo hiểm.", "ค่าจ้างพื้นฐานก่อนเงินเพิ่มและหักภาษี ประกัน", "ຄ່າຈ້າງກ່ອນເງິນເພີ່ມ ແລະຫັກພາສີ ປະກັນ", "ប្រាក់ឈ្នួលមូលដ្ឋានមុនប្រាក់បន្ថែម និងការកាត់ពន្ធ ធានារ៉ាប់រង។"], "새 비밀번호": ["Mật khẩu mới", "รหัสผ่านใหม่", "ລະຫັດຜ່ານໃໝ່", "ពាក្យសម្ងាត់ថ្មី"], "새 비밀번호 확인": ["Xác nhận mật khẩu mới", "ยืนยันรหัสผ่านใหม่", "ຢືນຢັນລະຫັດໃໝ່", "បញ្ជាក់ពាក្យសម្ងាត់ថ្មី"], "비밀번호 변경": ["Đổi mật khẩu", "เปลี่ยนรหัสผ่าน", "ປ່ຽນລະຫັດຜ່ານ", "ប្តូរពាក្យសម្ងាត់"], "비밀번호 변경 완료": ["Đã đổi mật khẩu", "เปลี่ยนรหัสผ่านแล้ว", "ປ່ຽນລະຫັດແລ້ວ", "បានប្តូរពាក្យសម្ងាត់។"], "비밀번호는 8자리 이상입니다.": ["Mật khẩu ít nhất 8 ký tự.", "รหัสผ่านอย่างน้อย 8 ตัว", "ລະຫັດຢ່າງໜ້ອຍ 8 ຕົວ", "ពាក្យសម្ងាត់យ៉ាងតិច 8 តួ។"], "비밀번호가 일치하지 않습니다.": ["Mật khẩu không khớp.", "รหัสผ่านไม่ตรงกัน", "ລະຫັດບໍ່ກົງກັນ", "ពាក្យសម្ងាត់មិនត្រូវគ្នា។"], "자동 로그인 기본 사용": ["Tự động đăng nhập", "เข้าสู่ระบบอัตโนมัติ", "ເຂົ້າລະບົບອັດຕະໂນມັດ", "ចូលដោយស្វ័យប្រវត្តិ"], "로그아웃": ["Đăng xuất", "ออกจากระบบ", "ອອກຈາກລະບົບ", "ចាកចេញ"], "로그아웃하시겠습니까?": ["Bạn muốn đăng xuất?", "ต้องการออกจากระบบหรือไม่?", "ຕ້ອງການອອກຈາກລະບົບບໍ?", "តើចង់ចាកចេញឬទេ?"], "닫기": ["Đóng", "ปิด", "ປິດ", "បិទ"], "확인 필요": ["Cần kiểm tra", "ต้องตรวจสอบ", "ຕ້ອງກວດສອບ", "ត្រូវពិនិត្យ"], "오류": ["Lỗi", "ข้อผิดพลาด", "ຂໍ້ຜິດພາດ", "កំហុស"], "처리 중...": ["Đang xử lý...", "กำลังดำเนินการ...", "ກຳລັງດຳເນີນການ...", "កំពុងដំណើរការ..."], "로그인 성공": ["Đăng nhập thành công", "เข้าสู่ระบบสำเร็จ", "ເຂົ້າລະບົບສຳເລັດ", "ចូលបានជោគជ័យ"], "접근 권한이 없습니다.": ["Không có quyền truy cập.", "ไม่มีสิทธิ์เข้าถึง", "ບໍ່ມີສິດເຂົ້າເຖິງ", "គ្មានសិទ្ធិចូលប្រើ។"], "조회할 월을 선택하세요.": ["Chọn tháng cần xem.", "เลือกเดือนที่ต้องการดู", "ເລືອກເດືອນ", "សូមជ្រើសខែ។"]};
+function tr(v){if(uiLang==="ko"||typeof v!=="string")return v;const i=["vi","th","lo","km"].indexOf(uiLang);if(i<0)return v;return workerTranslations[v]?.[i]||v;}
+function applyWorkerLanguage(lang){uiLang=["vi","th","lo","km"].includes(lang)?lang:"ko";document.documentElement.lang=uiLang;document.querySelectorAll("[data-ko]").forEach(n=>n.textContent=tr(n.dataset.ko));}
+function translatedError(v){return tr(v);}
 
 let memberships=[];
 let currentUser=null;
@@ -177,17 +183,18 @@ let actionButton=null, actionLabel="", actionNotice=null;
 function koreanError(e){
 const raw=e?.message||String(e);
 const translations={"Attendance already exists":"해당 날짜에 이미 출퇴근 기록이 있습니다.","Access denied":"접근 권한이 없습니다.","Failed to fetch":"서버 연결에 실패했습니다. 인터넷 연결을 확인하세요."};
-return translations[raw]||raw;
+return tr(translations[raw]||raw);
 }
 function msg(value){
+const original=value; value=value.startsWith("오류:")?tr("오류")+": "+tr(value.slice(3).trim()):tr(value);
 if(actionButton && value){
 let target=actionButton.isConnected?actionButton:[...panel.querySelectorAll("button")].find(b=>b.textContent===actionLabel);
 if(target){
 let n=target.nextElementSibling;
 if(!n?.classList.contains("gw-feedback")){n=document.createElement("div");n.className="gw-feedback";n.setAttribute("role","status");target.after(n);}
-n.className="gw-feedback"+(value.startsWith("오류:")?" error":"");n.textContent=value;actionNotice=n;return;
+n.className="gw-feedback"+(original.startsWith("오류:")?" error":"");n.textContent=value;actionNotice=n;return;
 }
-if(!panel.hidden){const n=document.createElement("div");n.className="gw-feedback"+(value.startsWith("오류:")?" error":"");n.setAttribute("role","status");n.textContent=value;panel.appendChild(n);actionNotice=n;return;}
+if(!panel.hidden){const n=document.createElement("div");n.className="gw-feedback"+(original.startsWith("오류:")?" error":"");n.setAttribute("role","status");n.textContent=value;panel.appendChild(n);actionNotice=n;return;}
 }
 el("message").textContent=value;
 }
@@ -235,7 +242,7 @@ return n;
 function button(parent,label,fn,color=""){
 const b=document.createElement("button");
 b.type="button";
-b.textContent=label;
+b.textContent=tr(label);
 b.className=color;
 b.disabled=busy;
 b.onclick=()=>run(fn,b);
@@ -244,7 +251,7 @@ return b;
 }
 
 function field(parent,label,type,value=""){
-const l=text(parent,label,"label");
+const l=text(parent,tr(label),"label");
 const i=document.createElement("input");
 i.type=type;
 i.value=value??"";
@@ -253,7 +260,7 @@ return i;
 }
 
 function choice(parent,label,options){
-const l=text(parent,label,"label");
+const l=text(parent,tr(label),"label");
 const s=document.createElement("select");
 
 for(const [value,name] of options){
@@ -298,7 +305,7 @@ workerToken=null;
 function openPanel(title){
 closePanel();
 panel.hidden=false;
-text(panel,title,"h2");
+text(panel,tr(title),"h2");
 panel.scrollIntoView({behavior:"instant",block:"start"});
 return panel;
 }
@@ -344,12 +351,12 @@ return value.trim()?date+"T"+timeValue(value)+"+09:00":null;
 }
 
 function won(v){
-return v==null?"확인 필요":Number(v).toLocaleString("ko-KR")+"원";
+return v==null?tr("확인 필요"):Number(v).toLocaleString("ko-KR")+"원";
 }
 
 function hours(v){
-return v==null?"확인 필요":
-Number((Number(v)/60).toFixed(2))+"시간";
+return v==null?tr("확인 필요"):
+Number((Number(v)/60).toFixed(2))+({ko:"시간",vi:" giờ",th:" ชม.",lo:" ຊົ່ວໂມງ",km:" ម៉ោង"}[uiLang]);
 }
 
 function integer(input,min=0){
@@ -399,7 +406,7 @@ msg(data.session?"회원가입 완료":"이메일 인증 후 로그인하세요.
 }
 
 async function logout(){
-if(!confirm("로그아웃하시겠습니까?"))return;
+if(!confirm(tr("로그아웃하시겠습니까?")))return;
 check(await db.auth.signOut());
 sessionStorage.removeItem("gw_attendance_qr");
 el("inviteCode").value="";
@@ -409,6 +416,7 @@ msg("로그아웃 완료");
 }
 
 async function refresh(){
+applyWorkerLanguage("ko");
 settingsRoute=false;
 closePanel();
 
@@ -500,7 +508,8 @@ closePanel();
 const e=member();
 const admin=["owner","manager"].includes(e.role);
 
-el("roleTitle").textContent=admin?"사업주 관리 화면":"근로자 화면";
+applyWorkerLanguage(admin?"ko":e.language);
+el("roleTitle").textContent=admin?"사업주 관리 화면":tr("근로자 화면");
 el("companyTitle").textContent=e.company?.name||"사업장";
 el("memberName").textContent=e.name;
 el("managerHome").hidden=!admin;
@@ -509,8 +518,8 @@ el("workerHome").hidden=admin;
 
 if(!admin){
 const r=await workerRecord();
-el("workerClockIn").textContent="출근: "+(clock(r?.clock_in)||"-");
-el("workerClockOut").textContent="퇴근: "+(clock(r?.clock_out)||"-");
+el("workerClockIn").textContent=tr("출근")+": "+(clock(r?.clock_in)||"-");
+el("workerClockOut").textContent=tr("퇴근")+": "+(clock(r?.clock_out)||"-");
 
 if(sessionStorage.getItem("gw_attendance_qr")){
 await openWorkerAttendance();
@@ -797,26 +806,26 @@ const w=await company();
 const r=await workerRecord();
 
 text(panel,w.name,"h3");
-text(panel,"출근: "+(clock(r?.clock_in)||"-"));
-text(panel,"퇴근: "+(clock(r?.clock_out)||"-"));
+text(panel,tr("출근")+": "+(clock(r?.clock_in)||"-"));
+text(panel,tr("퇴근")+": "+(clock(r?.clock_out)||"-"));
 
 const token=sessionStorage.getItem("gw_attendance_qr");
 
 if(r?.clock_in&&r?.clock_out){
-text(panel,"오늘 출퇴근이 완료되었습니다.");
+text(panel,tr("오늘 출퇴근이 완료되었습니다."));
 
 }else if(!token||token!==w.qr_token){
-text(panel,"사업장 고정 QR코드를 휴대폰 카메라로 찍어주세요.");
+text(panel,tr("사업장 고정 QR코드를 휴대폰 카메라로 찍어주세요."));
 
 }else if(w.latitude==null||w.longitude==null||w.gps_radius!==50){
-text(panel,"사업주가 GPS 위치를 먼저 설정해야 합니다.");
+text(panel,tr("사업주가 GPS 위치를 먼저 설정해야 합니다."));
 
 }else if(w.break_minutes==null){
-text(panel,"사업주가 기본 휴게시간을 먼저 설정해야 합니다.");
+text(panel,tr("사업주가 기본 휴게시간을 먼저 설정해야 합니다."));
 
 }else{
 workerToken=token;
-text(panel,"QR 확인 완료. GPS 인증 후 기록됩니다.");
+text(panel,tr("QR 확인 완료. GPS 인증 후 기록됩니다."));
 
 const action=r?.clock_in?"out":"in";
 
@@ -829,13 +838,13 @@ closeButton();
 
 async function submitAttendance(action){
 if(member().role!=="worker"||!workerToken){
-throw new Error("QR코드를 다시 찍어주세요.");
+throw new Error(tr("QR코드를 다시 찍어주세요."));
 }
 
 const token=workerToken;
 const p=await getGPS();
 
-if(p.accuracy>30)throw new Error("GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.");
+if(p.accuracy>30)throw new Error(tr("GPS 정확도가 낮습니다. 실외에서 다시 시도하세요."));
 
 await rpc("record_attendance",{
 p_qr_token:token,
@@ -870,7 +879,7 @@ const result=document.createElement("div");
 async function fetchRows(){
 const [y,m]=month.value.split("-").map(Number);
 
-if(!y||!m||m<1||m>12)throw new Error("조회할 월을 선택하세요.");
+if(!y||!m||m<1||m>12)throw new Error(tr("조회할 월을 선택하세요."));
 
 return rpc(admin?"get_monthly_payroll":"get_my_monthly_payroll",{
 p_workplace_id:e.workplace_id,
@@ -889,11 +898,11 @@ for(const x of rows){
 const c=card(result);
 
 text(c,x.employee_name,"strong");
-text(c,"근무일수: "+x.work_days+"일");
-text(c,"실제 근무시간: "+hours(x.total_work_minutes));
-text(c,"기본 급여: "+won(x.total_basic_pay),"h3");
-text(c,"퇴근 누락: "+x.incomplete_days+"일");
-text(c,"시급 확인 필요: "+x.missing_wage_days+"일");
+text(c,tr("근무일수")+": "+x.work_days+({ko:"일",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
+text(c,tr("실제 근무시간")+": "+hours(x.total_work_minutes));
+text(c,tr("기본 급여")+": "+won(x.total_basic_pay),"h3");
+text(c,tr("퇴근 누락")+": "+x.incomplete_days+({ko:"일",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
+text(c,tr("시급 확인 필요")+": "+x.missing_wage_days+({ko:"일",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
 
 total+=Number(x.total_basic_pay||0);
 
@@ -902,15 +911,15 @@ Number(x.incomplete_days)>0||
 Number(x.missing_wage_days)>0)warning=true;
 }
 
-if(!rows.length)text(result,"급여 기록이 없습니다.");
+if(!rows.length)text(result,tr("급여 기록이 없습니다."));
 
 if(admin){
 text(result,(warning?"확인된 기본급 소계: ":"기본급 합계: ")+won(total),"h3");
 }
 
-if(warning)text(result,"미완료 또는 계산 불가 기록을 확인하세요.");
+if(warning)text(result,tr("미완료 또는 계산 불가 기록을 확인하세요."));
 
-text(result,"수당 및 세금·보험료 공제 전 기본급입니다.","small");
+text(result,tr("수당 및 세금·보험료 공제 전 기본급입니다."),"small");
 }
 
 button(panel,"급여 조회",show);
@@ -1033,8 +1042,8 @@ for(const x of rows){
 const c=card(result);
 
 text(c,x.employee_name,"strong");
-text(c,"출근: "+(clock(x.clock_in)||"-"));
-text(c,"퇴근: "+(clock(x.clock_out)||"-"));
+text(c,tr("출근")+": "+(clock(x.clock_in)||"-"));
+text(c,tr("퇴근")+": "+(clock(x.clock_out)||"-"));
 text(c,"상태: "+(statusLabels[x.attendance_status]||x.attendance_status));
 
 if(x.late_minutes>0)text(c,"지각 "+x.late_minutes+"분");
@@ -1120,7 +1129,7 @@ return;
 const minutes=elapsed-r;
 const rate=typeof wage==="number"?wage:Number(wage?.value);
 
-text(box,"실제 근무시간: "+hours(minutes),"h3");
+text(box,tr("실제 근무시간")+": "+hours(minutes),"h3");
 text(box,"예상 기본급: "+(rate>0?won(Math.round(minutes*rate/60)):"확인 필요"),"h3");
 }catch{
 text(box,"시간과 휴게시간을 입력하세요.");
@@ -1436,8 +1445,8 @@ pw.autocomplete="new-password";
 pw2.autocomplete="new-password";
 
 button(panel,"비밀번호 변경",async()=>{
-if(pw.value.length<8)throw new Error("비밀번호는 8자리 이상입니다.");
-if(pw.value!==pw2.value)throw new Error("비밀번호가 일치하지 않습니다.");
+if(pw.value.length<8)throw new Error(tr("비밀번호는 8자리 이상입니다."));
+if(pw.value!==pw2.value)throw new Error(tr("비밀번호가 일치하지 않습니다."));
 
 check(await db.auth.updateUser({password:pw.value}));
 
@@ -1446,7 +1455,7 @@ pw2.value="";
 msg("비밀번호 변경 완료");
 });
 
-text(panel,"자동 로그인 기본 사용");
+text(panel,tr("자동 로그인 기본 사용"));
 button(panel,"로그아웃",logout,"red");
 closeButton();
 }
