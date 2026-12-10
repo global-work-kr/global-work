@@ -90,14 +90,26 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 
 <section class="card" id="loginPage" hidden>
 <h2 data-ko="로그인">로그인</h2>
-<input id="email" type="email" autocomplete="email" data-placeholder-ko="이메일" placeholder="이메일">
+<input id="email" type="text" autocomplete="username" autocapitalize="none" data-placeholder-ko="이메일 또는 아이디" placeholder="이메일 또는 아이디">
 <input id="password" type="password" autocomplete="current-password" data-placeholder-ko="비밀번호 8자리 이상" placeholder="비밀번호 8자리 이상">
-<button onclick="run(login,this)" data-ko="로그인">로그인</button>
+<button id="loginSubmit" onclick="run(login,this)" data-ko="로그인">로그인</button>
 <button class="blue" onclick="run(()=>signupRole('owner'),this)" data-ko="사업주 회원가입">사업주 회원가입</button>
-<button class="blue" onclick="run(()=>signupRole('worker'),this)" data-ko="근로자 회원가입">근로자 회원가입</button>
+<button class="blue" onclick="run(openWorkerSignup,this)" data-ko="근로자 회원가입">근로자 회원가입</button>
 <small data-ko="자동 로그인 기본 적용">자동 로그인 기본 적용</small>
 </section>
 
+<section class="card" id="workerSignupPage" hidden>
+<h2 data-ko="근로자 회원가입">근로자 회원가입</h2>
+<div id="workerSignupFirst">
+<input id="workerUsername" autocomplete="username" autocapitalize="none" data-placeholder-ko="아이디 (영문·숫자·밑줄 4~30자리)">
+<input id="workerPassword" type="password" autocomplete="new-password" data-placeholder-ko="비밀번호 8자리 이상">
+<input id="workerPasswordConfirm" type="password" autocomplete="new-password" data-placeholder-ko="비밀번호 확인">
+<button onclick="run(workerSignupNext,this)" data-ko="회원가입">회원가입</button></div>
+<div id="workerSignupSecond" hidden>
+<input id="workerNewInvite" autocomplete="off" data-placeholder-ko="직원 초대코드">
+<button onclick="run(registerWorkerUsername,this)" data-ko="가입 완료 및 로그인">가입 완료 및 로그인</button></div>
+<button class="gray" onclick="run(cancelWorkerSignup,this)" data-ko="로그인으로 돌아가기">로그인으로 돌아가기</button>
+</section>
 <section class="card" id="setupPage" hidden>
 <div id="ownerSetup"><h2 data-ko="사업주 등록">사업주 등록</h2>
 <input id="companyName" data-placeholder-ko="회사 또는 농장 이름" placeholder="회사 또는 농장 이름">
@@ -153,7 +165,7 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V10.4</footer>
+<footer>© 2026 GLOBAL WORK · V3.2</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -171,8 +183,12 @@ const englishTranslations={"근로자 화면": "Worker dashboard", "오늘의 �
 function tr(v){if(uiLang==="en")return englishTranslations[v]||v;if(uiLang==="ko"||typeof v!=="string")return v;const i=["vi","th","lo","km"].indexOf(uiLang);if(i<0)return v;return workerTranslations[v]?.[i]||v;}
 function applyWorkerLanguage(lang){uiLang=["en","vi","th","lo","km"].includes(lang)?lang:"ko";document.documentElement.lang=uiLang;el("uiLanguage").value=uiLang;document.querySelectorAll("[data-placeholder-ko]").forEach(n=>n.placeholder=tr(n.dataset.placeholderKo));document.querySelectorAll("[data-ko]").forEach(n=>n.textContent=tr(n.dataset.ko));}
 Object.assign(workerTranslations,{"글로벌 출퇴근 · 급여 관리": ["Chấm công và tiền lương", "ลงเวลาและค่าจ้าง", "ລົງເວລາ ແລະ ຄ່າຈ້າງ", "វត្តមាន និងប្រាក់ឈ្នួល"], "로그인": ["Đăng nhập", "เข้าสู่ระบบ", "ເຂົ້າລະບົບ", "ចូលគណនី"], "신규 회원가입": ["Đăng ký", "สมัครสมาชิก", "ລົງທະບຽນ", "ចុះឈ្មោះ"], "자동 로그인 기본 적용": ["Tự động đăng nhập", "เข้าสู่ระบบอัตโนมัติ", "ເຂົ້າລະບົບອັດຕະໂນມັດ", "ចូលដោយស្វ័យប្រវត្តិ"], "이메일": ["Email", "อีเมล", "ອີເມວ", "អ៊ីមែល"], "비밀번호 8자리 이상": ["Mật khẩu ít nhất 8 ký tự", "รหัสผ่านอย่างน้อย 8 ตัว", "ລະຫັດຜ່ານຢ່າງໜ້ອຍ 8 ຕົວ", "ពាក្យសម្ងាត់យ៉ាងតិច 8 តួ"], "사업주 등록": ["Đăng ký chủ doanh nghiệp", "ลงทะเบียนนายจ้าง", "ລົງທະບຽນນາຍຈ້າງ", "ចុះឈ្មោះនិយោជក"], "회사 또는 농장 이름": ["Tên công ty hoặc trang trại", "ชื่อบริษัทหรือฟาร์ม", "ຊື່ບໍລິສັດ ຫຼື ຟາມ", "ឈ្មោះក្រុមហ៊ុន ឬកសិដ្ឋាន"], "사업주 이름": ["Tên chủ", "ชื่อนายจ้าง", "ຊື່ນາຍຈ້າງ", "ឈ្មោះនិយោជក"], "회사 등록": ["Đăng ký công ty", "ลงทะเบียนบริษัท", "ລົງທະບຽນບໍລິສັດ", "ចុះឈ្មោះក្រុមហ៊ុន"], "근로자 가입": ["Tham gia với tư cách nhân viên", "เข้าร่วมเป็นพนักงาน", "ເຂົ້າຮ່ວມເປັນພະນັກງານ", "ចូលរួមជាបុគ្គលិក"], "직원 초대코드": ["Mã mời nhân viên", "รหัสเชิญพนักงาน", "ລະຫັດເຊີນພະນັກງານ", "លេខកូដអញ្ជើញបុគ្គលិក"], "초대코드로 가입": ["Tham gia bằng mã mời", "เข้าร่วมด้วยรหัสเชิญ", "ເຂົ້າຮ່ວມດ້ວຍລະຫັດເຊີນ", "ចូលរួមដោយលេខកូដអញ្ជើញ"]});
-function savedLanguage(){try{const v=localStorage.getItem("gw_ui_language");return ["ko","en","vi","th","lo","km"].includes(v)?v:null;}catch{return null;}}
-async function changeUILanguage(){const v=el("uiLanguage").value;if(!["ko","en","vi","th","lo","km"].includes(v))return;try{localStorage.setItem("gw_ui_language",v);}catch{}if(!el("dashboard").hidden){await loadDashboard();}else{applyWorkerLanguage(v);}}
+Object.assign(englishTranslations,{"GPS 위치 설정": "GPS location settings", "근무시간 · 휴게시간 · 기본 시급": "Work hours, breaks and hourly wage", "엑셀 다운로드": "Download Excel", "수동 출퇴근 등록": "Manual attendance entry", "출퇴근 수정 이력": "Attendance edit history", "알림 관리": "Notification settings", "내 계정 및 비밀번호": "My account and password", "날짜별 급여 상세 내역": "Daily pay details", "적용 시급": "Applied hourly wage", "날짜별 시급이 다릅니다.": "Hourly wages vary by date.", "급여 상세 합계를 확인하세요.": "Review the daily pay totals.", "월별 급여 관리": "Monthly payroll", "설정으로 돌아가기": "Back to settings"});
+Object.assign(workerTranslations,{"GPS 위치 설정": ["Cài đặt vị trí GPS", "ตั้งค่าตำแหน่ง GPS", "ຕັ້ງຄ່າຕຳແໜ່ງ GPS", "កំណត់ទីតាំង GPS"], "근무시간 · 휴게시간 · 기본 시급": ["Giờ làm, nghỉ và lương theo giờ", "เวลาทำงาน เวลาพัก และค่าจ้างรายชั่วโมง", "ເວລາເຮັດວຽກ ເວລາພັກ ແລະ ຄ່າຈ້າງ", "ម៉ោងធ្វើការ ម៉ោងសម្រាក និងប្រាក់ឈ្នួល"], "엑셀 다운로드": ["Tải Excel", "ดาวน์โหลด Excel", "ດາວໂຫຼດ Excel", "ទាញយក Excel"], "수동 출퇴근 등록": ["Nhập chấm công thủ công", "บันทึกเวลาเข้างานด้วยตนเอง", "ບັນທຶກເວລາດ້ວຍຕົນເອງ", "បញ្ចូលវត្តមានដោយដៃ"], "출퇴근 수정 이력": ["Lịch sử sửa chấm công", "ประวัติแก้ไขเวลาเข้างาน", "ປະຫວັດແກ້ໄຂເວລາ", "ប្រវត្តិកែប្រែវត្តមាន"], "알림 관리": ["Quản lý thông báo", "จัดการการแจ้งเตือน", "ຈັດການການແຈ້ງເຕືອນ", "គ្រប់គ្រងការជូនដំណឹង"], "내 계정 및 비밀번호": ["Tài khoản và mật khẩu", "บัญชีและรหัสผ่าน", "ບັນຊີ ແລະ ລະຫັດຜ່ານ", "គណនី និងពាក្យសម្ងាត់"], "날짜별 급여 상세 내역": ["Chi tiết lương theo ngày", "รายละเอียดค่าจ้างรายวัน", "ລາຍລະອຽດຄ່າຈ້າງລາຍວັນ", "ព័ត៌មានប្រាក់ឈ្នួលប្រចាំថ្ងៃ"], "적용 시급": ["Lương giờ áp dụng", "ค่าจ้างรายชั่วโมงที่ใช้", "ຄ່າຈ້າງຕໍ່ຊົ່ວໂມງທີ່ໃຊ້", "ប្រាក់ឈ្នួលក្នុងមួយម៉ោងដែលបានអនុវត្ត"], "날짜별 시급이 다릅니다.": ["Lương giờ khác nhau theo ngày.", "ค่าจ้างรายชั่วโมงต่างกันตามวันที่", "ຄ່າຈ້າງຕ່າງກັນຕາມວັນ", "ប្រាក់ឈ្នួលតាមម៉ោងខុសគ្នាតាមថ្ងៃ"], "급여 상세 합계를 확인하세요.": ["Kiểm tra tổng lương theo ngày.", "ตรวจสอบยอดค่าจ้างรายวัน", "ກວດສອບຍອດຄ່າຈ້າງລາຍວັນ", "ពិនិត្យប្រាក់ឈ្នួលសរុបប្រចាំថ្ងៃ"], "월별 급여 관리": ["Quản lý lương tháng", "จัดการค่าจ้างรายเดือน", "ຈັດການຄ່າຈ້າງລາຍເດືອນ", "គ្រប់គ្រងប្រាក់ឈ្នួលប្រចាំខែ"], "설정으로 돌아가기": ["Quay lại cài đặt", "กลับไปที่การตั้งค่า", "ກັບໄປການຕັ້ງຄ່າ", "ត្រឡប់ទៅការកំណត់"]});
+Object.assign(englishTranslations,{"사업장 근무시간 설정": "Workplace schedule settings", "기본 출근 시간 (07:00)": "Default start time (07:00)", "기본 퇴근 시간 (17:00)": "Default end time (17:00)", "휴게시간 합계(분)": "Total break time (minutes)", "회사 기본 시급(원)": "Default hourly wage (KRW)", "예상 기본급": "Estimated basic pay", "기존 직원의 개별 시급과 과거 기록은 유지됩니다.": "Existing employee wage rates and historical records are preserved.", "근무시간 설정 저장": "Save work schedule", "✓ 근무시간 설정 저장 완료": "✓ Work schedule saved", "출퇴근 시간과 휴게시간을 확인하세요.": "Check start, end and break times.", "시간과 휴게시간을 입력하세요.": "Enter work and break times."});
+Object.assign(workerTranslations,{"사업장 근무시간 설정": ["Cài đặt giờ làm việc", "ตั้งค่าเวลาทำงาน", "ຕັ້ງຄ່າເວລາເຮັດວຽກ", "កំណត់ម៉ោងធ្វើការ"], "기본 출근 시간 (07:00)": ["Giờ vào mặc định (07:00)", "เวลาเข้างานเริ่มต้น (07:00)", "ເວລາເຂົ້າວຽກ (07:00)", "ម៉ោងចូលធ្វើការ (07:00)"], "기본 퇴근 시간 (17:00)": ["Giờ ra mặc định (17:00)", "เวลาเลิกงานเริ่มต้น (17:00)", "ເວລາເລີກວຽກ (17:00)", "ម៉ោងចេញពីការងារ (17:00)"], "휴게시간 합계(분)": ["Tổng thời gian nghỉ (phút)", "เวลาพักรวม (นาที)", "ເວລາພັກລວມ (ນາທີ)", "ពេលសម្រាកសរុប (នាទី)"], "회사 기본 시급(원)": ["Lương giờ mặc định (KRW)", "ค่าจ้างรายชั่วโมงเริ่มต้น (วอน)", "ຄ່າຈ້າງຕໍ່ຊົ່ວໂມງ (ວອນ)", "ប្រាក់ឈ្នួលក្នុងមួយម៉ោង (វ៉ុន)"], "예상 기본급": ["Lương cơ bản dự kiến", "ค่าจ้างพื้นฐานโดยประมาณ", "ຄ່າຈ້າງພື້ນຖານໂດຍປະມານ", "ប្រាក់ឈ្នួលមូលដ្ឋានប៉ាន់ស្មាន"], "기존 직원의 개별 시급과 과거 기록은 유지됩니다.": ["Giữ nguyên lương giờ riêng của nhân viên và dữ liệu trước đây.", "คงค่าจ้างรายบุคคลและประวัติเดิมไว้", "ຮັກສາຄ່າຈ້າງລາຍບຸກຄົນ ແລະ ບັນທຶກເກົ່າ", "រក្សាអត្រាប្រាក់ឈ្នួលបុគ្គល និងកំណត់ត្រាចាស់។"], "근무시간 설정 저장": ["Lưu giờ làm việc", "บันทึกเวลาทำงาน", "ບັນທຶກເວລາເຮັດວຽກ", "រក្សាទុកម៉ោងធ្វើការ"], "✓ 근무시간 설정 저장 완료": ["✓ Đã lưu giờ làm", "✓ บันทึกเวลาทำงานแล้ว", "✓ ບັນທຶກເວລາແລ້ວ", "✓ បានរក្សាទុកម៉ោងធ្វើការ"], "출퇴근 시간과 휴게시간을 확인하세요.": ["Kiểm tra giờ vào, ra và nghỉ.", "ตรวจสอบเวลาเข้า ออก และพัก", "ກວດເວລາເຂົ້າ ອອກ ແລະ ພັກ", "ពិនិត្យម៉ោងចូល ចេញ និងសម្រាក។"], "시간과 휴게시간을 입력하세요.": ["Nhập giờ làm và giờ nghỉ.", "กรอกเวลาทำงานและเวลาพัก", "ປ້ອນເວລາເຮັດວຽກ ແລະ ພັກ", "បញ្ចូលម៉ោងធ្វើការ និងសម្រាក។"]});
+function savedLanguage(){try{const v=localStorage.getItem(currentUser?"gw_ui_language:"+currentUser.id:"gw_ui_language");return ["ko","en","vi","th","lo","km"].includes(v)?v:null;}catch{return null;}}
+async function changeUILanguage(){const v=el("uiLanguage").value;if(!["ko","en","vi","th","lo","km"].includes(v))return;try{localStorage.setItem(currentUser?"gw_ui_language:"+currentUser.id:"gw_ui_language",v);}catch{}if(!el("dashboard").hidden){await loadDashboard();}else{applyWorkerLanguage(v);}}
 function translatedError(v){return tr(v);}
 
 let memberships=[];
@@ -327,7 +343,7 @@ return panel;
 }
 
 function closeButton(){
-if(settingsRoute && panel.querySelector("h2")?.textContent!=="설정")button(panel,"설정으로 돌아가기",openManagerSettings,"blue");
+if(settingsRoute && panel.querySelector("h2")?.textContent!==tr("설정"))button(panel,"설정으로 돌아가기",openManagerSettings,"blue");
 button(panel,"닫기",async()=>{settingsRoute=false;closePanel();},"gray");
 }
 
@@ -367,12 +383,14 @@ return value.trim()?date+"T"+timeValue(value)+"+09:00":null;
 }
 
 function won(v){
-return v==null?tr("확인 필요"):Number(v).toLocaleString("ko-KR")+"원";
+return v==null?tr("확인 필요"):Number(v).toLocaleString("ko-KR")+(uiLang==="ko"?"원":" KRW");
 }
 
 function hours(v){
-return v==null?tr("확인 필요"):
-Number((Number(v)/60).toFixed(2))+({ko:"시간",vi:" giờ",th:" ชม.",lo:" ຊົ່ວໂມງ",km:" ម៉ោង"}[uiLang]);
+if(v==null)return tr("확인 필요");
+const n=Number(v);if(!Number.isFinite(n)||n<0)return tr("확인 필요");
+const units={ko:["시간","분"],en:[" h"," min"],vi:[" giờ"," phút"],th:[" ชม."," นาที"],lo:[" ຊົ່ວໂມງ"," ນາທີ"],km:[" ម៉ោង"," នាទី"]}[uiLang]||["시간","분"];
+return Math.floor(n/60)+units[0]+" "+(n%60)+units[1];
 }
 
 function integer(input,min=0){
@@ -394,6 +412,12 @@ if(!["owner","manager"].includes(e.role))throw new Error("관리자 권한이 �
 return e;
 }
 
+const workerDomain="@workers.global-work.invalid";
+function loginAddress(value){const v=value.trim().toLowerCase();return /^[a-z0-9_]{4,30}$/.test(v)?v+workerDomain:v;}
+function openWorkerSignup(){el("loginPage").hidden=true;el("workerSignupPage").hidden=false;el("workerSignupFirst").hidden=false;el("workerSignupSecond").hidden=true;}
+function cancelWorkerSignup(){for(const id of ["workerUsername","workerPassword","workerPasswordConfirm","workerNewInvite"])el(id).value="";el("workerSignupPage").hidden=true;el("loginPage").hidden=false;}
+function workerSignupNext(){const u=el("workerUsername").value.trim().toLowerCase(),p=el("workerPassword").value;if(!/^[a-z0-9_]{4,30}$/.test(u))throw new Error(tr("아이디 형식을 확인하세요."));if(p.length<8||new TextEncoder().encode(p).length>72)throw new Error(tr("비밀번호 길이를 확인하세요."));if(p!==el("workerPasswordConfirm").value)throw new Error(tr("비밀번호가 일치하지 않습니다."));el("workerSignupFirst").hidden=true;el("workerSignupSecond").hidden=false;}
+async function registerWorkerUsername(){const username=el("workerUsername").value.trim().toLowerCase(),password=el("workerPassword").value,invite_code=el("workerNewInvite").value.trim().replace(/-/g,"").toUpperCase();if(!/^[A-F0-9]{32}$/.test(invite_code))throw new Error(tr("초대코드를 확인하세요."));const result=await db.functions.invoke("worker-register",{body:{username,password,invite_code}});if(result.error||result.data?.success!==true){let code=result.data?.error;try{code=(await result.error?.context?.json())?.error||code;}catch{}throw new Error(tr(({INVALID_INVITE:"초대코드를 확인하세요.",TOO_MANY_REQUESTS:"잠시 후 다시 시도하세요.",ACCOUNT_CREATION_FAILED:"계정 생성 실패. 아이디와 비밀번호를 확인하세요.",ACCOUNT_LINK_FAILED:"계정 연결 실패. 관리자에게 문의하세요."})[code]||"가입 서버 연결 실패. 관리자에게 문의하세요."));}cancelWorkerSignup();el("email").value=username;try{check(await db.auth.signInWithPassword({email:username+workerDomain,password}));}catch{throw new Error(tr("가입 완료. 아이디와 비밀번호로 로그인하세요."));}await refresh();}
 function credentials(){
 const email=el("email").value.trim();
 const password=el("password").value;
@@ -402,7 +426,7 @@ return {email,password};
 }
 
 async function login(){
-check(await db.auth.signInWithPassword(credentials()));
+check(await db.auth.signInWithPassword({...credentials(),email:loginAddress(credentials().email)}));
 el("password").value="";
 await refresh();
 if(currentUser)msg("로그인 성공");
@@ -410,6 +434,7 @@ if(currentUser)msg("로그인 성공");
 
 async function signupRole(role){
 const info=credentials();
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(info.email)||info.email.toLowerCase().endsWith(workerDomain))throw new Error(tr("사업주 이메일을 입력하세요."));
 if(info.password.length<8)throw new Error(tr("비밀번호는 8자리 이상입니다."));
 const data=check(await db.auth.signUp({...info,options:{emailRedirectTo:APP_URL,data:{signup_role:role}}}));
 el("password").value="";await refresh();msg(data.session?tr("회원가입 완료"):tr("이메일 인증 후 로그인하세요."));
@@ -443,7 +468,7 @@ el("uiLanguage").hidden=false;applyWorkerLanguage(savedLanguage()||"ko");
 settingsRoute=false;
 closePanel();
 
-["loginPage","setupPage","dashboard","accountPage","platformPage"]
+["loginPage","workerSignupPage","setupPage","dashboard","accountPage","platformPage"]
 .forEach(id=>el(id).hidden=true);
 
 memberships=[];
@@ -468,7 +493,8 @@ memberships=check(await db.from("employees")
 
 if(!memberships.length){
 el("setupPage").hidden=false;
-const role=currentUser.user_metadata?.signup_role;
+const role=currentUser.app_metadata?.account_type==="worker_username"?"worker":currentUser.user_metadata?.signup_role;
+if(currentUser.app_metadata?.account_type==="worker_username"){el("setupPage").hidden=true;msg(tr("계정 연결 실패. 관리자에게 문의하세요."));return;}
 el("ownerSetup").hidden=role==="worker";el("workerSetup").hidden=role==="owner";
 return;
 }
@@ -896,7 +922,7 @@ const valid=complete&&Number.isFinite(elapsed)&&elapsed>=0&&r.break_minutes!=nul
 const minutes=valid?Math.max(0,elapsed-Number(r.break_minutes)):null;
 const wage=r.hourly_wage_snapshot==null?null:Number(r.hourly_wage_snapshot);
 const pay=minutes!=null&&wage>0?Math.round(minutes*wage/60):null;
-return [name,r.work_date,clock(r.clock_in),clock(r.clock_out),r.break_minutes??"확인 필요",minutes==null?"확인 필요":minutes/60,wage??"확인 필요",pay??"확인 필요",!complete?"퇴근 누락":pay==null?"확인 필요":"완료"];
+return [name,r.work_date,clock(r.clock_in),clock(r.clock_out),r.break_minutes??"확인 필요",minutes==null?"확인 필요":minutes/1440,wage??"확인 필요",pay??"확인 필요",!complete?"퇴근 누락":pay==null?"확인 필요":"완료",minutes??"확인 필요"];
 }
 async function openPayroll(){
 const e=member();
@@ -920,8 +946,11 @@ p_year:y,p_month:m
 
 async function show(){
 result.replaceChildren();
+const selectedMonth=month.value;
 const rows=await fetchRows();
-
+const [year,mon]=selectedMonth.split("-").map(Number);
+const next=new Date(Date.UTC(year,mon,1));
+const first=selectedMonth+"-01",last=calendarKey(next.getUTCFullYear(),next.getUTCMonth(),1);
 let total=0;
 let warning=false;
 
@@ -929,12 +958,33 @@ for(const x of rows){
 const c=card(result);
 
 text(c,x.employee_name,"strong");
-text(c,tr("근무일수")+": "+x.work_days+({ko:"일",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
+text(c,tr("근무일수")+": "+x.work_days+({ko:"일",en:" days",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
 text(c,tr("실제 근무시간")+": "+hours(x.total_work_minutes));
 text(c,tr("기본 급여")+": "+won(x.total_basic_pay),"h3");
-text(c,tr("퇴근 누락")+": "+x.incomplete_days+({ko:"일",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
-text(c,tr("시급 확인 필요")+": "+x.missing_wage_days+({ko:"일",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
+text(c,tr("퇴근 누락")+": "+x.incomplete_days+({ko:"일",en:" days",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
+text(c,tr("시급 확인 필요")+": "+x.missing_wage_days+({ko:"일",en:" days",vi:" ngày",th:" วัน",lo:" ມື້",km:" ថ្ងៃ"}[uiLang]));
 
+button(c,"날짜별 급여 상세 내역",async()=>{
+const details=document.createElement("div");
+const records=[];
+for(let offset=0;;offset+=500){
+const batch=check(await db.from("attendance").select("id,employee_id,work_date,clock_in,clock_out,break_minutes,hourly_wage_snapshot").eq("employee_id",x.employee_id).gte("work_date",first).lt("work_date",last).order("work_date").order("id").range(offset,offset+499));
+records.push(...batch);if(batch.length<500)break;
+}
+let sum=0,mins=0,valid=true;const wages=new Set();
+for(const r of records){
+const d=card(details);text(d,r.work_date,"strong");
+if(!r.clock_in||!r.clock_out){text(d,tr("퇴근 누락"));continue;}
+const minutes=await rpc("calculate_work_minutes",{p_clock_in:r.clock_in,p_clock_out:r.clock_out,p_break_minutes:r.break_minutes});
+const wage=r.hourly_wage_snapshot;
+const pay=minutes==null||wage==null?null:await rpc("calculate_basic_pay",{p_work_minutes:minutes,p_hourly_wage:wage});
+text(d,tr("실제 근무시간")+": "+hours(minutes));text(d,tr("적용 시급")+": "+won(wage));text(d,tr("기본 급여")+": "+won(pay),"strong");
+if(wage!=null)wages.add(Number(wage));if(pay==null||minutes==null)valid=false;else{sum+=Number(pay);mins+=Number(minutes);}
+}
+if(wages.size>1)text(details,tr("날짜별 시급이 다릅니다."));
+if(!valid||x.total_basic_pay==null||sum!==Number(x.total_basic_pay)||mins!==Number(x.total_work_minutes))text(details,tr("급여 상세 합계를 확인하세요."),"strong");
+const old=c.querySelector(".gw-pay-details");if(old)old.remove();details.className="gw-pay-details";c.appendChild(details);
+},"blue");
 total+=Number(x.total_basic_pay||0);
 
 if(x.total_basic_pay==null||
@@ -975,16 +1025,16 @@ records.push(...batch);if(batch.length<500)break;
 }}
 const names=new Map(staff.map(x=>[x.id,x.name]));
 const detail=records.map(r=>exportAttendanceRow(r,names.get(r.employee_id)||"직원"));
-const summary=rows.map(x=>[x.employee_name,Number(x.work_days),x.total_work_minutes==null?"확인 필요":Number(x.total_work_minutes)/60,x.total_basic_pay==null?"확인 필요":Number(x.total_basic_pay),Number(x.incomplete_days),Number(x.missing_wage_days)]);
+const summary=rows.map(x=>[x.employee_name,Number(x.work_days),x.total_work_minutes==null?"확인 필요":Number(x.total_work_minutes)/1440,x.total_basic_pay==null?"확인 필요":Number(x.total_basic_pay),Number(x.incomplete_days),Number(x.missing_wage_days),x.total_work_minutes==null?"확인 필요":Number(x.total_work_minutes)]);
 const warning=rows.some(x=>x.total_basic_pay==null||Number(x.incomplete_days)>0||Number(x.missing_wage_days)>0);
 const total=summary.reduce((a,r)=>a+(typeof r[3]==="number"?r[3]:0),0);
 const book=XLSX.utils.book_new();
 const meta=[["사업장",w.name],["급여 조회 월",selectedMonth],["안내","수당 및 공제 전 기본급 / 미완료 기록 확인 필요"]];
-const sheet=XLSX.utils.aoa_to_sheet([...meta,["직원 이름","근무일수","총 근무시간(시간)","기본급(원)","퇴근 누락","시급 확인 필요"],...summary,[warning?"확인된 기본급 소계":"전체 기본급 합계",null,null,total]]);
-const daily=XLSX.utils.aoa_to_sheet([...meta,["직원 이름","근무일","출근","퇴근","휴게시간(분)","실제 근무시간(시간)","적용 시급(원)","기본급(원)","상태"],...detail]);
+const sheet=XLSX.utils.aoa_to_sheet([...meta,["직원 이름","근무일수","총 근무시간","기본급(원)","퇴근 누락","시급 확인 필요","총 근무시간(분)"],...summary,[warning?"확인된 기본급 소계":"전체 기본급 합계",null,null,total]]);
+const daily=XLSX.utils.aoa_to_sheet([...meta,["직원 이름","근무일","출근","퇴근","휴게시간(분)","실제 근무시간","적용 시급(원)","기본급(원)","상태","실제 근무시간(분)"],...detail]);
 function formatSheet(sh,cols,widths){sh["!cols"]=widths.map(wch=>({wch}));const range=XLSX.utils.decode_range(sh["!ref"]);for(let r=4;r<=range.e.r;r++)for(const [c,z] of cols){const cell=sh[XLSX.utils.encode_cell({r,c})];if(cell?.t==="n")cell.z=z;}}
-formatSheet(sheet,[[2,"0.00"],[3,"#,##0"]],[24,14,24,20,14,20]);
-formatSheet(daily,[[5,"0.00"],[6,"#,##0"],[7,"#,##0"]],[24,14,12,12,18,24,18,18,24]);
+formatSheet(sheet,[[2,'[h]"시간 "mm"분"'],[3,"#,##0"],[6,"0"]],[24,14,24,20,14,20,22]);
+formatSheet(daily,[[5,'[h]"시간 "mm"분"'],[6,"#,##0"],[7,"#,##0"],[9,"0"]],[24,14,12,12,18,24,18,18,24,24]);
 XLSX.utils.book_append_sheet(book,sheet,"월별 기본급");XLSX.utils.book_append_sheet(book,daily,"일별 출퇴근");
 XLSX.writeFile(book,"GLOBAL-WORK-"+selectedMonth+".xlsx");
 msg("엑셀 다운로드 완료");
@@ -1011,7 +1061,7 @@ rest.min="0";
 wage.min="1";
 
 previewPay(panel,{value:today()},start,end,rest,wage);
-text(panel,"기존 직원의 개별 시급과 과거 기록은 유지됩니다.","small");
+text(panel,tr("기존 직원의 개별 시급과 과거 기록은 유지됩니다."),"small");
 
 button(panel,"근무시간 설정 저장",async()=>{
 await rpc("set_workplace_schedule",{
@@ -1021,7 +1071,7 @@ p_end_time:timeValue(end.value),
 p_break_minutes:integer(rest),
 p_hourly_wage:integer(wage,1)
 });
-msg("✓ 근무시간 설정 저장 완료");
+msg(tr("✓ 근무시간 설정 저장 완료"));
 });
 
 button(panel,"내 계정 설정",openSettings,"blue");
@@ -1153,7 +1203,7 @@ return;
 const elapsed=Math.floor((new Date(b)-new Date(a))/60000);
 
 if(elapsed<0||r>elapsed){
-text(box,"출퇴근 시간과 휴게시간을 확인하세요.");
+text(box,tr("출퇴근 시간과 휴게시간을 확인하세요."));
 return;
 }
 
@@ -1161,9 +1211,9 @@ const minutes=elapsed-r;
 const rate=typeof wage==="number"?wage:Number(wage?.value);
 
 text(box,tr("실제 근무시간")+": "+hours(minutes),"h3");
-text(box,"예상 기본급: "+(rate>0?won(Math.round(minutes*rate/60)):"확인 필요"),"h3");
+text(box,tr("예상 기본급")+": "+(rate>0?won(Math.round(minutes*rate/60)):tr("확인 필요")),"h3");
 }catch{
-text(box,"시간과 휴게시간을 입력하세요.");
+text(box,tr("시간과 휴게시간을 입력하세요."));
 }
 }
 
@@ -1675,6 +1725,9 @@ setInterval(()=>{if(!busy&&currentUser&&!el('dashboard').hidden)checkExpiry().ca
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkExpiry().catch(console.warn);});
 
 Object.assign(workerTranslations,{"사업주 관리 화면": ["Quản lý của chủ lao động", "หน้าจอนายจ้าง", "ໜ້າຈັດການນາຍຈ້າງ", "ផ្ទាំងគ្រប់គ្រងនិយោជក"], "오늘의 근무 현황": ["Tình hình làm việc hôm nay", "สถานะการทำงานวันนี้", "ສະຖານະວຽກມື້ນີ້", "ស្ថានភាពការងារថ្ងៃនេះ"], "재직 직원": ["Nhân viên hiện tại", "พนักงานปัจจุบัน", "ພະນັກງານປັດຈຸບັນ", "បុគ្គលិកបច្ចុប្បន្ន"], "근무 중": ["Đang làm việc", "กำลังทำงาน", "ກຳລັງເຮັດວຽກ", "កំពុងធ្វើការ"], "퇴근 완료": ["Đã tan ca", "ลงเวลาออกแล้ว", "ລົງເວລາອອກແລ້ວ", "បានចេញពីធ្វើការ"], "미출근": ["Chưa đến làm", "ยังไม่เข้างาน", "ຍັງບໍ່ເຂົ້າວຽກ", "មិនទាន់ចូលធ្វើការ"], "관리 메뉴": ["Menu quản lý", "เมนูจัดการ", "ເມນູຈັດການ", "ម៉ឺនុយគ្រប់គ្រង"], "입사·퇴사 관리": ["Quản lý tuyển dụng và nghỉ việc", "จัดการเข้าและออกงาน", "ຈັດການຮັບເຂົ້າ ແລະ ລາອອກ", "គ្រប់គ្រងការចូលនិងលាឈប់"], "고정 QR코드": ["Mã QR cố định", "รหัส QR คงที่", "ລະຫັດ QR ຄົງທີ່", "កូដ QR ថេរ"], "출퇴근 관리": ["Quản lý chấm công", "จัดการเวลาเข้าออก", "ຈັດການເວລາເຂົ້າອອກ", "គ្រប់គ្រងវត្តមាន"], "급여 관리": ["Quản lý lương", "จัดการค่าจ้าง", "ຈັດການຄ່າຈ້າງ", "គ្រប់គ្រងប្រាក់ឈ្នួល"], "캘린더": ["Lịch", "ปฏิทิน", "ປະຕິທິນ", "ប្រតិទិន"], "설정": ["Cài đặt", "ตั้งค่า", "ຕັ້ງຄ່າ", "ការកំណត់"], "최고관리자": ["Quản trị viên cấp cao", "ผู้ดูแลระบบสูงสุด", "ຜູ້ບໍລິຫານສູງສຸດ", "អ្នកគ្រប់គ្រងជាន់ខ្ពស់"], "연간 이용요금": ["Phí sử dụng hàng năm", "ค่าบริการรายปี", "ຄ່າບໍລິການລາຍປີ", "ថ្លៃសេវាប្រចាំឆ្នាំ"], "이용요금 변경": ["Đổi phí sử dụng", "เปลี่ยนค่าบริการ", "ປ່ຽນຄ່າບໍລິການ", "ប្តូរថ្លៃសេវា"], "평생 무료": ["Miễn phí trọn đời", "ฟรีตลอดชีพ", "ຟຣີຕະຫຼອດຊີວິດ", "ឥតគិតថ្លៃពេញមួយជីវិត"], "이용기간 무제한": ["Không giới hạn thời hạn", "ไม่จำกัดระยะเวลา", "ບໍ່ຈຳກັດໄລຍະເວລາ", "មិនកំណត់រយៈពេល"], "이용 가능": ["Có thể sử dụng", "ใช้งานได้", "ໃຊ້ງານໄດ້", "អាចប្រើបាន"], "이용 제한": ["Hạn chế sử dụng", "จำกัดการใช้งาน", "ຈຳກັດການໃຊ້ງານ", "កំណត់ការប្រើប្រាស់"], "이용 관리": ["Quản lý truy cập", "จัดการสิทธิ์ใช้งาน", "ຈັດການການໃຊ້ງານ", "គ្រប់គ្រងសិទ្ធិប្រើប្រាស់"], "선택하세요": ["Vui lòng chọn", "กรุณาเลือก", "ກະລຸນາເລືອກ", "សូមជ្រើសរើស"], "정지": ["Đình chỉ", "ระงับ", "ລະງັບ", "ផ្អាក"], "정지 해제": ["Bỏ đình chỉ", "ยกเลิกการระงับ", "ຍົກເລີກການລະງັບ", "ដោះការផ្អាក"], "평생 무료 지정": ["Đặt miễn phí trọn đời", "ตั้งใช้ฟรีตลอดชีพ", "ກຳນົດຟຣີຕະຫຼອດຊີວິດ", "កំណត់ឥតគិតថ្លៃពេញមួយជីវិត"], "평생 무료 해제": ["Hủy miễn phí trọn đời", "ยกเลิกฟรีตลอดชีพ", "ຍົກເລີກຟຣີຕະຫຼອດຊີວິດ", "លុបការឥតគិតថ្លៃពេញមួយជីវិត"], "적용": ["Áp dụng", "นำไปใช้", "ນຳໃຊ້", "អនុវត្ត"], "전체 결제 내역": ["Toàn bộ lịch sử thanh toán", "ประวัติการชำระเงินทั้งหมด", "ປະຫວັດການຊຳລະທັງໝົດ", "ប្រវត្តិទូទាត់ទាំងអស់"], "이용기간 및 결제": ["Thời hạn và thanh toán", "ระยะเวลาและการชำระเงิน", "ໄລຍະເວລາ ແລະ ການຊຳລະ", "រយៈពេលនិងការទូទាត់"]});
+for(const id of ["email","password"]) el(id).addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing&&!event.repeat){event.preventDefault();run(login,el("loginSubmit"));}});
+Object.assign(englishTranslations,{"이메일 또는 아이디": "Email or username", "아이디 (영문·숫자·밑줄 4~30자리)": "Username (4–30 letters, digits or underscores)", "비밀번호 확인": "Confirm password", "회원가입": "Register", "가입 완료 및 로그인": "Complete registration and sign in", "로그인으로 돌아가기": "Back to sign in", "아이디 형식을 확인하세요.": "Check username format", "비밀번호 길이를 확인하세요.": "Check password length", "비밀번호가 일치하지 않습니다.": "Passwords do not match", "초대코드를 확인하세요.": "Check invitation code", "잠시 후 다시 시도하세요.": "Try again later"});
+Object.assign(workerTranslations,{"이메일 또는 아이디": ["Email hoặc tên đăng nhập", "อีเมลหรือชื่อผู้ใช้", "ອີເມວ ຫຼື ຊື່ຜູ້ໃຊ້", "អ៊ីមែល ឬ ឈ្មោះអ្នកប្រើ"], "아이디 (영문·숫자·밑줄 4~30자리)": ["Tên đăng nhập (4–30 chữ cái, số hoặc dấu gạch dưới)", "ชื่อผู้ใช้ (4–30 ตัวอักษรอังกฤษ ตัวเลข หรือขีดล่าง)", "ຊື່ຜູ້ໃຊ້ (4–30 ຕົວອັກສອນອັງກິດ ຕົວເລກ ຫຼື _)", "ឈ្មោះអ្នកប្រើ (4–30 អក្សរអង់គ្លេស លេខ ឬ _)"], "비밀번호 확인": ["Xác nhận mật khẩu", "ยืนยันรหัสผ่าน", "ຢືນຢັນລະຫັດຜ່ານ", "បញ្ជាក់ពាក្យសម្ងាត់"], "회원가입": ["Đăng ký", "สมัครสมาชิก", "ລົງທະບຽນ", "ចុះឈ្មោះ"], "가입 완료 및 로그인": ["Hoàn tất đăng ký và đăng nhập", "สมัครและเข้าสู่ระบบ", "ລົງທະບຽນ ແລະ ເຂົ້າລະບົບ", "បញ្ចប់ការចុះឈ្មោះ និងចូលគណនី"], "로그인으로 돌아가기": ["Quay lại đăng nhập", "กลับไปเข้าสู่ระบบ", "ກັບໄປເຂົ້າລະບົບ", "ត្រឡប់ទៅចូលគណនី"], "아이디 형식을 확인하세요.": ["Kiểm tra tên đăng nhập", "ตรวจสอบรูปแบบชื่อผู้ใช้", "ກວດສອບຊື່ຜູ້ໃຊ້", "ពិនិត្យឈ្មោះអ្នកប្រើ"], "비밀번호 길이를 확인하세요.": ["Kiểm tra độ dài mật khẩu", "ตรวจสอบความยาวรหัสผ่าน", "ກວດສອບຄວາມຍາວລະຫັດຜ່ານ", "ពិនិត្យប្រវែងពាក្យសម្ងាត់"], "비밀번호가 일치하지 않습니다.": ["Mật khẩu không khớp", "รหัสผ่านไม่ตรงกัน", "ລະຫັດຜ່ານບໍ່ກົງກັນ", "ពាក្យសម្ងាត់មិនត្រូវគ្នា"], "초대코드를 확인하세요.": ["Kiểm tra mã mời", "ตรวจสอบรหัสเชิญ", "ກວດສອບລະຫັດເຊີນ", "ពិនិត្យកូដអញ្ជើញ"], "잠시 후 다시 시도하세요.": ["Thử lại sau", "ลองอีกครั้งในภายหลัง", "ລອງໃໝ່ພາຍຫຼັງ", "សាកល្បងម្តងទៀតពេលក្រោយ"]});
 run(refresh);
 </script>
 <script>
