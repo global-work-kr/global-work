@@ -93,19 +93,20 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <input id="email" type="email" autocomplete="email" data-placeholder-ko="이메일" placeholder="이메일">
 <input id="password" type="password" autocomplete="current-password" data-placeholder-ko="비밀번호 8자리 이상" placeholder="비밀번호 8자리 이상">
 <button onclick="run(login,this)" data-ko="로그인">로그인</button>
-<button class="blue" onclick="run(signup,this)" data-ko="신규 회원가입">신규 회원가입</button>
+<button class="blue" onclick="run(()=>signupRole('owner'),this)" data-ko="사업주 회원가입">사업주 회원가입</button>
+<button class="blue" onclick="run(()=>signupRole('worker'),this)" data-ko="근로자 회원가입">근로자 회원가입</button>
 <small data-ko="자동 로그인 기본 적용">자동 로그인 기본 적용</small>
 </section>
 
 <section class="card" id="setupPage" hidden>
-<h2 data-ko="사업주 등록">사업주 등록</h2>
+<div id="ownerSetup"><h2 data-ko="사업주 등록">사업주 등록</h2>
 <input id="companyName" data-placeholder-ko="회사 또는 농장 이름" placeholder="회사 또는 농장 이름">
 <input id="ownerName" data-placeholder-ko="사업주 이름" placeholder="사업주 이름">
 <button onclick="run(createCompany,this)" data-ko="회사 등록">회사 등록</button>
-<hr>
+</div><hr><div id="workerSetup">
 <h2 data-ko="근로자 가입">근로자 가입</h2>
 <input id="inviteCode" data-placeholder-ko="직원 초대코드" placeholder="직원 초대코드">
-<button class="blue" onclick="run(joinCompany,this)" data-ko="초대코드로 가입">초대코드로 가입</button>
+<button class="blue" onclick="run(joinCompany,this)" data-ko="초대코드로 가입">초대코드로 가입</button></div>
 </section>
 
 <section class="card" id="dashboard" hidden>
@@ -146,12 +147,13 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button class="gray" onclick="run(refresh,this)" data-ko="새로고침">새로고침</button>
 </section>
 
+<section class="card" id="platformPage" hidden><button onclick="run(openPlatform,this)">최고관리자</button></section>
 <section class="card" id="panel" hidden></section>
 <section class="card" id="accountPage" hidden>
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V10.1</footer>
+<footer>© 2026 GLOBAL WORK · V10.2</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -402,9 +404,15 @@ async function login(){
 check(await db.auth.signInWithPassword(credentials()));
 el("password").value="";
 await refresh();
-msg("로그인 성공");
+if(currentUser)msg("로그인 성공");
 }
 
+async function signupRole(role){
+const info=credentials();
+if(info.password.length<8)throw new Error(tr("비밀번호는 8자리 이상입니다."));
+const data=check(await db.auth.signUp({...info,options:{emailRedirectTo:APP_URL,data:{signup_role:role}}}));
+el("password").value="";await refresh();msg(data.session?tr("회원가입 완료"):tr("이메일 인증 후 로그인하세요."));
+}
 async function signup(){
 const info=credentials();
 if(info.password.length<8)throw new Error("비밀번호는 8자리 이상 입력하세요.");
@@ -434,7 +442,7 @@ el("uiLanguage").hidden=false;applyWorkerLanguage(savedLanguage()||"ko");
 settingsRoute=false;
 closePanel();
 
-["loginPage","setupPage","dashboard","accountPage"]
+["loginPage","setupPage","dashboard","accountPage","platformPage"]
 .forEach(id=>el(id).hidden=true);
 
 memberships=[];
@@ -449,6 +457,7 @@ return;
 }
 
 currentUser=data.session.user;
+el("platformPage").hidden=!check(await db.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle());
 el("accountPage").hidden=false;
 
 memberships=check(await db.from("employees")
@@ -458,6 +467,8 @@ memberships=check(await db.from("employees")
 
 if(!memberships.length){
 el("setupPage").hidden=false;
+const role=currentUser.user_metadata?.signup_role;
+el("ownerSetup").hidden=role==="worker";el("workerSetup").hidden=role==="owner";
 return;
 }
 
@@ -522,7 +533,9 @@ closePanel();
 const e=member();
 const admin=["owner","manager"].includes(e.role);
 
-el("uiLanguage").hidden=admin;applyWorkerLanguage(admin?"ko":(savedLanguage()||e.language));
+el("uiLanguage").hidden=false;applyWorkerLanguage(savedLanguage()||e.language);
+const sub=await rpc("get_subscription_status",{p_workplace_id:e.workplace_id});
+if(!sub.access_allowed){await expiredScreen(e);return;}
 el("headerBell").hidden=!admin;el("headerUnread").textContent="—";
 el("roleTitle").textContent=admin?"사업주 관리 화면":tr("근로자 화면");
 el("companyTitle").textContent=e.company?.name||"사업장";
@@ -1482,6 +1495,7 @@ msg("비밀번호 변경 완료");
 });
 
 text(panel,tr("자동 로그인 기본 사용"));
+button(panel,"회원 탈퇴",async()=>{if(!confirm(tr("회원 탈퇴 후 재가입할 수 없습니다. 계속하시겠습니까?")))return;await rpc("withdraw_my_account",{});await db.auth.signOut({scope:"local"});await refresh();},"red");
 button(panel,"로그아웃",logout,"red");
 closeButton();
 }
@@ -1494,7 +1508,7 @@ for(const [label,fn] of [
 ["GPS 위치 설정",openGPS],["근무시간 · 휴게시간 · 기본 시급",openSchedule],
 ["엑셀 다운로드",openPayroll],["수동 출퇴근 등록",openManual],
 ["출퇴근 수정 이력",openEditHistory],["알림 관리",openNotifications],
-["내 계정 및 비밀번호",openSettings],["로그아웃",logout]
+["이용기간 및 결제",openSubscription],["내 계정 및 비밀번호",openSettings],["로그아웃",logout]
 ]){
 const b=button(list,label,async()=>{await fn();});
 b.type="button";b.dataset.route=fn.name;
@@ -1630,6 +1644,34 @@ async function startScanner(w,action){
  s.frame=requestAnimationFrame(tick);
 }
 window.addEventListener("pagehide",stopScanner);document.addEventListener("visibilitychange",()=>{if(document.hidden)stopScanner();});
+
+
+Object.assign(workerTranslations,{
+"사업주 회원가입":["Đăng ký chủ sử dụng lao động","สมัครนายจ้าง","ລົງທະບຽນນາຍຈ້າງ","ចុះឈ្មោះនិយោជក"],
+"근로자 회원가입":["Đăng ký nhân viên","สมัครพนักงาน","ລົງທະບຽນພະນັກງານ","ចុះឈ្មោះបុគ្គលិក"],
+"이용기간이 만료되었거나 이용이 정지되었습니다.":["Dịch vụ đã hết hạn hoặc bị đình chỉ.","บริการหมดอายุหรือถูกระงับ","ບໍລິການໝົດອາຍຸ ຫຼື ຖືກລະງັບ","សេវាផុតកំណត់ ឬត្រូវបានផ្អាក"],
+"사업주에게 문의하세요.":["Liên hệ chủ sử dụng lao động.","ติดต่อนายจ้าง","ຕິດຕໍ່ນາຍຈ້າງ","សូមទាក់ទងនិយោជក"],
+"회원 탈퇴":["Đóng tài khoản","ยกเลิกบัญชี","ປິດບັນຊີ","បិទគណនី"],
+"회원 탈퇴 후 재가입할 수 없습니다. 계속하시겠습니까?":["Không thể đăng ký lại sau khi đóng tài khoản. Tiếp tục?","ไม่สามารถสมัครใหม่หลังยกเลิกบัญชี ดำเนินการต่อหรือไม่?","ບໍ່ສາມາດລົງທະບຽນໃໝ່ຫຼັງປິດບັນຊີ. ສືບຕໍ່ບໍ?","មិនអាចចុះឈ្មោះឡើងវិញក្រោយបិទគណនី។ បន្តឬទេ?"]});
+async function expiredScreen(e){
+ const price=e.role==='worker'?null:await rpc('get_annual_price',{});
+ await db.auth.signOut({scope:'local'});await refresh();
+ msg(tr('이용기간이 만료되었거나 이용이 정지되었습니다.')+'\n'+(price===null?tr('사업주에게 문의하세요.'):'연간 이용요금: '+won(price)+' / 운영자에게 결제 문의'));
+}
+async function openSubscription(){const e=member();const sub=await rpc('get_subscription_status',{p_workplace_id:e.workplace_id});openPanel('이용기간 및 결제');text(panel,sub.lifetime_free?'평생 무료':('이용 만료: '+dateTime(sub.paid_ends_at||sub.trial_ends_at)));if(!sub.lifetime_free){text(panel,'연간 이용요금: '+won(await rpc('get_annual_price',{})));text(panel,'계좌이체: 운영자에게 입금 및 승인 문의');text(panel,'카드결제: 준비 중');}closeButton();}
+async function openPlatform(){
+ openPanel('최고관리자');const price=field(panel,'연간 이용요금','number',await rpc('get_annual_price',{}));
+ button(panel,'이용요금 변경',async()=>{const n=integer(price,1);if(!confirm('이용요금을 '+won(n)+'으로 변경하시겠습니까?'))return;await rpc('set_annual_price',{p_price:n});await openPlatform();});
+ const rows=await rpc('admin_get_workplaces',{});text(panel,'사업장 '+rows.length+'개','h3');
+ for(const w of rows){const c=card(panel);text(c,w.workplace_name,'h3');text(c,'근로자 '+w.employee_count+'명 / '+(w.lifetime_free?'평생 무료':w.status));text(c,w.access_allowed?'이용 가능':'이용 제한');if(w.paid_ends_at||w.trial_ends_at)text(c,dateTime(w.paid_ends_at||w.trial_ends_at));
+ const a=choice(c,'이용 관리',[['suspend','정지'],['restore','정지 해제'],['lifetime_free','평생 무료 지정'],['remove_lifetime_free','평생 무료 해제']]);button(c,'적용',async()=>{if(!confirm(w.workplace_name+' 설정을 변경하시겠습니까?'))return;await rpc('admin_set_workplace_access',{p_workplace_id:w.workplace_id,p_action:a.value});await openPlatform();},'gray');
+ if(!w.lifetime_free&&w.status!=='suspended'){const ref=field(c,'입금 확인 고유번호','text');const amount=field(c,'실제 입금액','number',price.value);button(c,'계좌이체 승인',async()=>{const n=integer(amount,1);if(!ref.value.trim())throw new Error('입금 확인 번호를 입력하세요.');if(!confirm('실제 입금 확인 완료: '+won(n)+' 승인하시겠습니까?'))return;await rpc('approve_subscription_payment',{p_workplace_id:w.workplace_id,p_payment_reference:ref.value.trim(),p_amount:n,p_payment_method:'bank_transfer'});await openPlatform();});}}
+ const payments=await rpc('admin_get_payments',{});text(panel,'전체 결제 내역','h3');text(panel,'총 승인액: '+won(payments.reduce((a,p)=>a+Number(p.amount),0)));for(const p of payments){const c=card(panel);text(c,p.workplace_name+' / '+won(p.amount));text(c,p.payment_method+' / '+dateTime(p.approved_at));text(c,p.payment_reference);}
+ closeButton();
+}
+async function checkExpiry(){if(busy||!currentUser||el('dashboard').hidden)return;const e=member();const sub=await rpc('get_subscription_status',{p_workplace_id:e.workplace_id});if(!sub.access_allowed)await expiredScreen(e);}
+setInterval(()=>{if(!busy&&currentUser&&!el('dashboard').hidden)checkExpiry().catch(console.warn);},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkExpiry().catch(console.warn);});
 
 run(refresh);
 </script>
