@@ -83,7 +83,7 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button id="headerBell" type="button" hidden onclick="run(openNotifications,this)" aria-label="알림 관리">🔔<span id="headerUnread">—</span></button>
 <h1>GLOBAL WORK</h1>
 <p data-ko="글로벌 출퇴근 · 급여 관리">글로벌 출퇴근 · 급여 관리</p>
-<select id="uiLanguage" aria-label="Language" onchange="run(changeUILanguage)" style="width:auto;max-width:100%;min-height:44px;margin:4px auto;color:#123b35;background:white"><option value="ko">🇰🇷 한국어</option><option value="vi">🇻🇳 Tiếng Việt</option><option value="th">🇹🇭 ภาษาไทย</option><option value="lo">🇱🇦 ພາສາລາວ</option><option value="km">🇰🇭 ភាសាខ្មែរ</option></select>
+<select id="uiLanguage" aria-label="Language" onchange="run(changeUILanguage)" style="width:auto;max-width:100%;min-height:44px;margin:4px auto;color:#123b35;background:white"><option value="ko">🇰🇷 한국어</option><option value="en">English</option><option value="vi">🇻🇳 Tiếng Việt</option><option value="th">🇹🇭 ภาษาไทย</option><option value="lo">🇱🇦 ພາສາລາວ</option><option value="km">🇰🇭 ភាសាខ្មែរ</option></select>
 </header>
 <main>
 <div id="message" role="status">앱 연결 중...</div>
@@ -116,23 +116,23 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <p id="memberName"></p>
 
 <div id="managerHome" hidden>
-<h3>오늘의 근무 현황</h3>
+<h3 data-ko="오늘의 근무 현황">오늘의 근무 현황</h3>
 <p id="today"></p>
 <div class="grid">
-<div class="stat">재직 직원<strong id="total">-</strong></div>
-<div class="stat">근무 중<strong id="working">-</strong></div>
-<div class="stat">퇴근 완료<strong id="finished">-</strong></div>
-<div class="stat">미출근<strong id="waiting">-</strong></div>
+<div class="stat"><span data-ko="재직 직원">재직 직원</span><strong id="total">-</strong></div>
+<div class="stat"><span data-ko="근무 중">근무 중</span><strong id="working">-</strong></div>
+<div class="stat"><span data-ko="퇴근 완료">퇴근 완료</span><strong id="finished">-</strong></div>
+<div class="stat"><span data-ko="미출근">미출근</span><strong id="waiting">-</strong></div>
 </div>
 
-<h3>관리 메뉴</h3>
+<h3 data-ko="관리 메뉴">관리 메뉴</h3>
 <div class="menu">
-<button onclick="settingsRoute=false;run(openEmployees)"><span>👥</span>입사·퇴사 관리</button>
-<button onclick="settingsRoute=false;run(openQR)"><span>▦</span>고정 QR코드</button>
-<button onclick="settingsRoute=false;run(openAttendance)"><span>🕒</span>출퇴근 관리</button>
-<button onclick="settingsRoute=false;run(openPayroll)"><span>💰</span>급여 관리</button>
-<button onclick="settingsRoute=false;run(openCalendar)"><span>📅</span>캘린더</button>
-<button onclick="settingsRoute=false;run(openManagerSettings)"><span>⚙</span>설정</button>
+<button onclick="settingsRoute=false;run(openEmployees)"><span>👥</span><span data-ko="입사·퇴사 관리" style="display:inline;font-size:inherit;margin:0">입사·퇴사 관리</span></button>
+<button onclick="settingsRoute=false;run(openQR)"><span>▦</span><span data-ko="고정 QR코드" style="display:inline;font-size:inherit;margin:0">고정 QR코드</span></button>
+<button onclick="settingsRoute=false;run(openAttendance)"><span>🕒</span><span data-ko="출퇴근 관리" style="display:inline;font-size:inherit;margin:0">출퇴근 관리</span></button>
+<button onclick="settingsRoute=false;run(openPayroll)"><span>💰</span><span data-ko="급여 관리" style="display:inline;font-size:inherit;margin:0">급여 관리</span></button>
+<button onclick="settingsRoute=false;run(openCalendar)"><span>📅</span><span data-ko="캘린더" style="display:inline;font-size:inherit;margin:0">캘린더</span></button>
+<button onclick="settingsRoute=false;run(openManagerSettings)"><span>⚙</span><span data-ko="설정" style="display:inline;font-size:inherit;margin:0">설정</span></button>
 </div>
 </div>
 
@@ -147,13 +147,13 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button class="gray" onclick="run(refresh,this)" data-ko="새로고침">새로고침</button>
 </section>
 
-<section class="card" id="platformPage" hidden><button onclick="run(openPlatform,this)">최고관리자</button></section>
+<section class="card" id="platformPage" hidden><button onclick="run(openPlatform,this)" data-ko="최고관리자">최고관리자</button></section>
 <section class="card" id="panel" hidden></section>
 <section class="card" id="accountPage" hidden>
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V10.2</footer>
+<footer>© 2026 GLOBAL WORK · V10.4</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -167,11 +167,12 @@ const db=window.supabase.createClient(
 
 let uiLang="ko";
 const workerTranslations={"근로자 화면": ["Màn hình nhân viên", "หน้าพนักงาน", "ໜ້າພະນັກງານ", "ទំព័របុគ្គលិក"], "오늘의 출퇴근": ["Chấm công hôm nay", "ลงเวลาวันนี้", "ລົງເວລາມື້ນີ້", "វត្តមានថ្ងៃនេះ"], "출근": ["Giờ vào", "เวลาเข้างาน", "ເວລາເຂົ້າວຽກ", "ម៉ោងចូលធ្វើការ"], "퇴근": ["Giờ ra", "เวลาออกงาน", "ເວລາເລີກວຽກ", "ម៉ោងចេញពីការងារ"], "QR 출퇴근": ["Chấm công bằng QR", "ลงเวลาด้วย QR", "ລົງເວລາດ້ວຍ QR", "កត់វត្តមានដោយ QR"], "내 급여 확인": ["Xem lương của tôi", "ดูค่าจ้างของฉัน", "ເບິ່ງຄ່າຈ້າງຂອງຂ້ອຍ", "មើលប្រាក់ឈ្នួលរបស់ខ្ញុំ"], "새로고침": ["Làm mới", "รีเฟรช", "ໂຫຼດໃໝ່", "ផ្ទុកឡើងវិញ"], "내 계정 설정": ["Cài đặt tài khoản", "ตั้งค่าบัญชี", "ຕັ້ງຄ່າບັນຊີ", "ការកំណត់គណនី"], "QR · GPS 출퇴근": ["Chấm công QR · GPS", "ลงเวลา QR · GPS", "ລົງເວລາ QR · GPS", "កត់វត្តមាន QR · GPS"], "오늘 출퇴근이 완료되었습니다.": ["Đã hoàn tất chấm công hôm nay.", "ลงเวลาวันนี้ครบแล้ว", "ລົງເວລາມື້ນີ້ຄົບແລ້ວ", "បានកត់វត្តមានថ្ងៃនេះរួចរាល់។"], "사업장 고정 QR코드를 휴대폰 카메라로 찍어주세요.": ["Quét mã QR tại nơi làm việc bằng camera điện thoại.", "สแกน QR ที่ทำงานด้วยกล้องโทรศัพท์", "ສະແກນ QR ບ່ອນເຮັດວຽກດ້ວຍກ້ອງໂທລະສັບ", "ស្កេន QR នៅកន្លែងធ្វើការដោយកាមេរ៉ាទូរស័ព្ទ។"], "사업주가 GPS 위치를 먼저 설정해야 합니다.": ["Chủ cơ sở cần cài đặt GPS trước.", "นายจ้างต้องตั้งค่า GPS ก่อน", "ນາຍຈ້າງຕ້ອງຕັ້ງ GPS ກ່ອນ", "និយោជកត្រូវកំណត់ GPS ជាមុន។"], "사업주가 기본 휴게시간을 먼저 설정해야 합니다.": ["Chủ cơ sở cần cài đặt giờ nghỉ trước.", "นายจ้างต้องตั้งเวลาพักก่อน", "ນາຍຈ້າງຕ້ອງຕັ້ງເວລາພັກກ່ອນ", "និយោជកត្រូវកំណត់ម៉ោងសម្រាកជាមុន។"], "QR 확인 완료. GPS 인증 후 기록됩니다.": ["Đã xác nhận QR. Sẽ ghi nhận sau khi xác minh GPS.", "ยืนยัน QR แล้ว จะบันทึกหลังตรวจสอบ GPS", "ຢືນຢັນ QR ແລ້ວ ຈະບັນທຶກຫຼັງກວດ GPS", "បានបញ្ជាក់ QR។ នឹងកត់ត្រាបន្ទាប់ពីផ្ទៀងផ្ទាត់ GPS។"], "출근하기": ["Chấm công vào", "เข้างาน", "ເຂົ້າວຽກ", "ចូលធ្វើការ"], "퇴근하기": ["Chấm công ra", "ออกงาน", "ເລີກວຽກ", "ចេញពីការងារ"], "출근 기록 완료": ["Đã ghi giờ vào", "บันทึกเวลาเข้าแล้ว", "ບັນທຶກເຂົ້າວຽກແລ້ວ", "បានកត់ម៉ោងចូល។"], "퇴근 기록 완료": ["Đã ghi giờ ra", "บันทึกเวลาออกแล้ว", "ບັນທຶກເລີກວຽກແລ້ວ", "បានកត់ម៉ោងចេញ។"], "QR코드를 다시 찍어주세요.": ["Vui lòng quét lại QR.", "กรุณาสแกน QR อีกครั้ง", "ກະລຸນາສະແກນ QR ອີກຄັ້ງ", "សូមស្កេន QR ម្តងទៀត។"], "GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.": ["GPS không chính xác. Hãy thử lại ngoài trời.", "GPS ไม่แม่นยำ ลองใหม่กลางแจ้ง", "GPS ບໍ່ແມ່ນຍຳ ລອງໃໝ່ຢູ່ກາງແຈ້ງ", "GPS មិនច្បាស់។ សូមសាកល្បងនៅខាងក្រៅ។"], "내 월별 급여": ["Lương tháng của tôi", "ค่าจ้างรายเดือนของฉัน", "ຄ່າຈ້າງລາຍເດືອນຂອງຂ້ອຍ", "ប្រាក់ឈ្នួលប្រចាំខែរបស់ខ្ញុំ"], "급여 조회 월": ["Tháng tính lương", "เดือนค่าจ้าง", "ເດືອນຄ່າຈ້າງ", "ខែគិតប្រាក់ឈ្នួល"], "급여 조회": ["Xem lương", "ดูค่าจ้าง", "ເບິ່ງຄ່າຈ້າງ", "មើលប្រាក់ឈ្នួល"], "근무일수": ["Số ngày làm", "จำนวนวันทำงาน", "ຈຳນວນມື້ເຮັດວຽກ", "ចំនួនថ្ងៃធ្វើការ"], "실제 근무시간": ["Giờ làm thực tế", "ชั่วโมงทำงานจริง", "ຊົ່ວໂມງເຮັດວຽກຈິງ", "ម៉ោងធ្វើការជាក់ស្តែង"], "기본 급여": ["Lương cơ bản", "ค่าจ้างพื้นฐาน", "ຄ່າຈ້າງພື້ນຖານ", "ប្រាក់ឈ្នួលមូលដ្ឋាន"], "퇴근 누락": ["Thiếu giờ ra", "ขาดเวลาออก", "ຂາດເວລາເລີກວຽກ", "ខ្វះម៉ោងចេញ"], "시급 확인 필요": ["Cần kiểm tra lương giờ", "ต้องตรวจสอบค่าจ้างรายชั่วโมง", "ຕ້ອງກວດຄ່າຈ້າງລາຍຊົ່ວໂມງ", "ត្រូវពិនិត្យប្រាក់ឈ្នួលក្នុងមួយម៉ោង"], "급여 기록이 없습니다.": ["Không có dữ liệu lương.", "ไม่มีข้อมูลค่าจ้าง", "ບໍ່ມີຂໍ້ມູນຄ່າຈ້າງ", "គ្មានទិន្នន័យប្រាក់ឈ្នួល។"], "미완료 또는 계산 불가 기록을 확인하세요.": ["Kiểm tra bản ghi chưa hoàn tất hoặc không tính được.", "ตรวจสอบรายการที่ไม่ครบหรือคำนวณไม่ได้", "ກວດບັນທຶກທີ່ບໍ່ຄົບ ຫຼືຄິດໄລ່ບໍ່ໄດ້", "ពិនិត្យកំណត់ត្រាមិនពេញលេញ ឬមិនអាចគណនា។"], "수당 및 세금·보험료 공제 전 기본급입니다.": ["Lương cơ bản trước phụ cấp và khấu trừ thuế, bảo hiểm.", "ค่าจ้างพื้นฐานก่อนเงินเพิ่มและหักภาษี ประกัน", "ຄ່າຈ້າງກ່ອນເງິນເພີ່ມ ແລະຫັກພາສີ ປະກັນ", "ប្រាក់ឈ្នួលមូលដ្ឋានមុនប្រាក់បន្ថែម និងការកាត់ពន្ធ ធានារ៉ាប់រង។"], "새 비밀번호": ["Mật khẩu mới", "รหัสผ่านใหม่", "ລະຫັດຜ່ານໃໝ່", "ពាក្យសម្ងាត់ថ្មី"], "새 비밀번호 확인": ["Xác nhận mật khẩu mới", "ยืนยันรหัสผ่านใหม่", "ຢືນຢັນລະຫັດໃໝ່", "បញ្ជាក់ពាក្យសម្ងាត់ថ្មី"], "비밀번호 변경": ["Đổi mật khẩu", "เปลี่ยนรหัสผ่าน", "ປ່ຽນລະຫັດຜ່ານ", "ប្តូរពាក្យសម្ងាត់"], "비밀번호 변경 완료": ["Đã đổi mật khẩu", "เปลี่ยนรหัสผ่านแล้ว", "ປ່ຽນລະຫັດແລ້ວ", "បានប្តូរពាក្យសម្ងាត់។"], "비밀번호는 8자리 이상입니다.": ["Mật khẩu ít nhất 8 ký tự.", "รหัสผ่านอย่างน้อย 8 ตัว", "ລະຫັດຢ່າງໜ້ອຍ 8 ຕົວ", "ពាក្យសម្ងាត់យ៉ាងតិច 8 តួ។"], "비밀번호가 일치하지 않습니다.": ["Mật khẩu không khớp.", "รหัสผ่านไม่ตรงกัน", "ລະຫັດບໍ່ກົງກັນ", "ពាក្យសម្ងាត់មិនត្រូវគ្នា។"], "자동 로그인 기본 사용": ["Tự động đăng nhập", "เข้าสู่ระบบอัตโนมัติ", "ເຂົ້າລະບົບອັດຕະໂນມັດ", "ចូលដោយស្វ័យប្រវត្តិ"], "로그아웃": ["Đăng xuất", "ออกจากระบบ", "ອອກຈາກລະບົບ", "ចាកចេញ"], "로그아웃하시겠습니까?": ["Bạn muốn đăng xuất?", "ต้องการออกจากระบบหรือไม่?", "ຕ້ອງການອອກຈາກລະບົບບໍ?", "តើចង់ចាកចេញឬទេ?"], "닫기": ["Đóng", "ปิด", "ປິດ", "បិទ"], "확인 필요": ["Cần kiểm tra", "ต้องตรวจสอบ", "ຕ້ອງກວດສອບ", "ត្រូវពិនិត្យ"], "오류": ["Lỗi", "ข้อผิดพลาด", "ຂໍ້ຜິດພາດ", "កំហុស"], "처리 중...": ["Đang xử lý...", "กำลังดำเนินการ...", "ກຳລັງດຳເນີນການ...", "កំពុងដំណើរការ..."], "로그인 성공": ["Đăng nhập thành công", "เข้าสู่ระบบสำเร็จ", "ເຂົ້າລະບົບສຳເລັດ", "ចូលបានជោគជ័យ"], "접근 권한이 없습니다.": ["Không có quyền truy cập.", "ไม่มีสิทธิ์เข้าถึง", "ບໍ່ມີສິດເຂົ້າເຖິງ", "គ្មានសិទ្ធិចូលប្រើ។"], "조회할 월을 선택하세요.": ["Chọn tháng cần xem.", "เลือกเดือนที่ต้องการดู", "ເລືອກເດືອນ", "សូមជ្រើសខែ។"]};
-function tr(v){if(uiLang==="ko"||typeof v!=="string")return v;const i=["vi","th","lo","km"].indexOf(uiLang);if(i<0)return v;return workerTranslations[v]?.[i]||v;}
-function applyWorkerLanguage(lang){uiLang=["vi","th","lo","km"].includes(lang)?lang:"ko";document.documentElement.lang=uiLang;el("uiLanguage").value=uiLang;document.querySelectorAll("[data-placeholder-ko]").forEach(n=>n.placeholder=tr(n.dataset.placeholderKo));document.querySelectorAll("[data-ko]").forEach(n=>n.textContent=tr(n.dataset.ko));}
+const englishTranslations={"근로자 화면": "Worker dashboard", "오늘의 출퇴근": "Today's attendance", "출근": "Clock in", "퇴근": "Clock out", "QR 출퇴근": "QR attendance", "내 급여 확인": "My pay", "새로고침": "Refresh", "내 계정 설정": "Account settings", "QR · GPS 출퇴근": "QR and GPS attendance", "오늘 출퇴근이 완료되었습니다.": "Today's attendance is complete.", "사업장 고정 QR코드를 휴대폰 카메라로 찍어주세요.": "Scan the workplace QR code with your phone.", "사업주가 GPS 위치를 먼저 설정해야 합니다.": "Ask your employer to configure GPS first.", "사업주가 기본 휴게시간을 먼저 설정해야 합니다.": "Ask your employer to configure break time first.", "QR 확인 완료. GPS 인증 후 기록됩니다.": "QR verified. GPS verification is required.", "출근하기": "Clock in", "퇴근하기": "Clock out", "출근 기록 완료": "Clock-in recorded", "퇴근 기록 완료": "Clock-out recorded", "QR코드를 다시 찍어주세요.": "Scan the QR code again.", "GPS 정확도가 낮습니다. 실외에서 다시 시도하세요.": "GPS accuracy is low. Try again outdoors.", "내 월별 급여": "My monthly pay", "급여 조회 월": "Payroll month", "급여 조회": "View payroll", "근무일수": "Days worked", "실제 근무시간": "Actual working hours", "기본 급여": "Basic pay", "퇴근 누락": "Missing clock-out", "시급 확인 필요": "Check hourly wage", "급여 기록이 없습니다.": "No payroll records.", "미완료 또는 계산 불가 기록을 확인하세요.": "Check incomplete or uncalculable records.", "수당 및 세금·보험료 공제 전 기본급입니다.": "Basic pay before allowances, taxes and insurance deductions.", "새 비밀번호": "New password", "새 비밀번호 확인": "Confirm new password", "비밀번호 변경": "Change password", "비밀번호 변경 완료": "Password changed", "비밀번호는 8자리 이상입니다.": "Password must have at least 8 characters.", "비밀번호가 일치하지 않습니다.": "Passwords do not match.", "자동 로그인 기본 사용": "Automatic login enabled", "로그아웃": "Log out", "로그아웃하시겠습니까?": "Log out?", "닫기": "Close", "확인 필요": "Review required", "오류": "Error", "처리 중...": "Processing...", "로그인 성공": "Login successful", "접근 권한이 없습니다.": "Access denied.", "조회할 월을 선택하세요.": "Select a month.", "글로벌 출퇴근 · 급여 관리": "Global attendance and payroll", "로그인": "Log in", "신규 회원가입": "Sign up", "자동 로그인 기본 적용": "Automatic login enabled", "이메일": "Email", "비밀번호 8자리 이상": "Password (at least 8 characters)", "사업주 등록": "Employer registration", "회사 또는 농장 이름": "Company or farm name", "사업주 이름": "Employer name", "회사 등록": "Register workplace", "근로자 가입": "Worker registration", "직원 초대코드": "Employee invitation code", "초대코드로 가입": "Join with invitation code", "QR 출근 촬영": "Scan QR to clock in", "QR 퇴근 촬영": "Scan QR to clock out", "QR코드를 화면에 맞춰주세요.": "Align the QR code with the screen.", "카메라 종료": "Close camera", "카메라를 사용할 수 없습니다. 권한을 확인하세요.": "Cannot access camera. Check permissions.", "다른 사업장 또는 잘못된 QR코드입니다.": "Wrong workplace or invalid QR code.", "QR 인식 기능을 불러오지 못했습니다.": "Could not load QR scanner.", "사업주 회원가입": "Employer sign-up", "근로자 회원가입": "Worker sign-up", "이용기간이 만료되었거나 이용이 정지되었습니다.": "Subscription expired or suspended.", "사업주에게 문의하세요.": "Contact your employer.", "회원 탈퇴": "Delete account", "회원 탈퇴 후 재가입할 수 없습니다. 계속하시겠습니까?": "You cannot register again after withdrawal. Continue?", "사업주 관리 화면": "Employer dashboard", "오늘의 근무 현황": "Today's work status", "재직 직원": "Active employees", "근무 중": "Working", "퇴근 완료": "Clocked out", "미출근": "Not arrived", "관리 메뉴": "Management menu", "입사·퇴사 관리": "Employee management", "고정 QR코드": "Fixed QR code", "출퇴근 관리": "Attendance management", "급여 관리": "Payroll management", "캘린더": "Calendar", "설정": "Settings", "최고관리자": "Platform administrator", "연간 이용요금": "Annual fee", "이용요금 변경": "Change fee", "평생 무료": "Lifetime free", "이용기간 무제한": "Unlimited access", "이용 가능": "Access allowed", "이용 제한": "Access restricted", "이용 관리": "Access management", "선택하세요": "Select an option", "정지": "Suspend", "정지 해제": "Restore", "평생 무료 지정": "Grant lifetime access", "평생 무료 해제": "Remove lifetime access", "적용": "Apply", "전체 결제 내역": "All payments", "이용기간 및 결제": "Subscription and payment"};
+function tr(v){if(uiLang==="en")return englishTranslations[v]||v;if(uiLang==="ko"||typeof v!=="string")return v;const i=["vi","th","lo","km"].indexOf(uiLang);if(i<0)return v;return workerTranslations[v]?.[i]||v;}
+function applyWorkerLanguage(lang){uiLang=["en","vi","th","lo","km"].includes(lang)?lang:"ko";document.documentElement.lang=uiLang;el("uiLanguage").value=uiLang;document.querySelectorAll("[data-placeholder-ko]").forEach(n=>n.placeholder=tr(n.dataset.placeholderKo));document.querySelectorAll("[data-ko]").forEach(n=>n.textContent=tr(n.dataset.ko));}
 Object.assign(workerTranslations,{"글로벌 출퇴근 · 급여 관리": ["Chấm công và tiền lương", "ลงเวลาและค่าจ้าง", "ລົງເວລາ ແລະ ຄ່າຈ້າງ", "វត្តមាន និងប្រាក់ឈ្នួល"], "로그인": ["Đăng nhập", "เข้าสู่ระบบ", "ເຂົ້າລະບົບ", "ចូលគណនី"], "신규 회원가입": ["Đăng ký", "สมัครสมาชิก", "ລົງທະບຽນ", "ចុះឈ្មោះ"], "자동 로그인 기본 적용": ["Tự động đăng nhập", "เข้าสู่ระบบอัตโนมัติ", "ເຂົ້າລະບົບອັດຕະໂນມັດ", "ចូលដោយស្វ័យប្រវត្តិ"], "이메일": ["Email", "อีเมล", "ອີເມວ", "អ៊ីមែល"], "비밀번호 8자리 이상": ["Mật khẩu ít nhất 8 ký tự", "รหัสผ่านอย่างน้อย 8 ตัว", "ລະຫັດຜ່ານຢ່າງໜ້ອຍ 8 ຕົວ", "ពាក្យសម្ងាត់យ៉ាងតិច 8 តួ"], "사업주 등록": ["Đăng ký chủ doanh nghiệp", "ลงทะเบียนนายจ้าง", "ລົງທະບຽນນາຍຈ້າງ", "ចុះឈ្មោះនិយោជក"], "회사 또는 농장 이름": ["Tên công ty hoặc trang trại", "ชื่อบริษัทหรือฟาร์ม", "ຊື່ບໍລິສັດ ຫຼື ຟາມ", "ឈ្មោះក្រុមហ៊ុន ឬកសិដ្ឋាន"], "사업주 이름": ["Tên chủ", "ชื่อนายจ้าง", "ຊື່ນາຍຈ້າງ", "ឈ្មោះនិយោជក"], "회사 등록": ["Đăng ký công ty", "ลงทะเบียนบริษัท", "ລົງທະບຽນບໍລິສັດ", "ចុះឈ្មោះក្រុមហ៊ុន"], "근로자 가입": ["Tham gia với tư cách nhân viên", "เข้าร่วมเป็นพนักงาน", "ເຂົ້າຮ່ວມເປັນພະນັກງານ", "ចូលរួមជាបុគ្គលិក"], "직원 초대코드": ["Mã mời nhân viên", "รหัสเชิญพนักงาน", "ລະຫັດເຊີນພະນັກງານ", "លេខកូដអញ្ជើញបុគ្គលិក"], "초대코드로 가입": ["Tham gia bằng mã mời", "เข้าร่วมด้วยรหัสเชิญ", "ເຂົ້າຮ່ວມດ້ວຍລະຫັດເຊີນ", "ចូលរួមដោយលេខកូដអញ្ជើញ"]});
-function savedLanguage(){try{const v=localStorage.getItem("gw_ui_language");return ["ko","vi","th","lo","km"].includes(v)?v:null;}catch{return null;}}
-async function changeUILanguage(){const v=el("uiLanguage").value;if(!["ko","vi","th","lo","km"].includes(v))return;try{localStorage.setItem("gw_ui_language",v);}catch{}if(!el("dashboard").hidden){await loadDashboard();}else{applyWorkerLanguage(v);}}
+function savedLanguage(){try{const v=localStorage.getItem("gw_ui_language");return ["ko","en","vi","th","lo","km"].includes(v)?v:null;}catch{return null;}}
+async function changeUILanguage(){const v=el("uiLanguage").value;if(!["ko","en","vi","th","lo","km"].includes(v))return;try{localStorage.setItem("gw_ui_language",v);}catch{}if(!el("dashboard").hidden){await loadDashboard();}else{applyWorkerLanguage(v);}}
 function translatedError(v){return tr(v);}
 
 let memberships=[];
@@ -182,7 +183,7 @@ let workerToken=null;
 let scanSession=null;
 
 const panel=el("panel");
-const langs={ko:"한국어",vi:"베트남어",th:"태국어",lo:"라오스어",km:"캄보디아어"};
+const langs={ko:"한국어",en:"English",vi:"베트남어",th:"태국어",lo:"라오스어",km:"캄보디아어"};
 
 const incomingQR=new URLSearchParams(location.search).get("qr");
 
@@ -206,7 +207,7 @@ let target=actionButton.isConnected?actionButton:[...panel.querySelectorAll("but
 if(target){
 let n=target.nextElementSibling;
 if(!n?.classList.contains("gw-feedback")){n=document.createElement("div");n.className="gw-feedback";n.setAttribute("role","status");target.after(n);}
-n.className="gw-feedback"+(original.startsWith("오류:")?" error":"");n.textContent=value;actionNotice=n;return;
+n.className="gw-feedback"+(original.startsWith("오류:")?" error":"");n.textContent=tr(value);actionNotice=n;return;
 }
 if(!panel.hidden){const n=document.createElement("div");n.className="gw-feedback"+(original.startsWith("오류:")?" error":"");n.setAttribute("role","status");n.textContent=value;panel.appendChild(n);actionNotice=n;return;}
 }
@@ -280,7 +281,7 @@ const s=document.createElement("select");
 for(const [value,name] of options){
 const o=document.createElement("option");
 o.value=value;
-o.textContent=name;
+o.textContent=tr(name);
 s.appendChild(o);
 }
 
@@ -537,7 +538,7 @@ el("uiLanguage").hidden=false;applyWorkerLanguage(savedLanguage()||e.language);
 const sub=await rpc("get_subscription_status",{p_workplace_id:e.workplace_id});
 if(!sub.access_allowed){await expiredScreen(e);return;}
 el("headerBell").hidden=!admin;el("headerUnread").textContent="—";
-el("roleTitle").textContent=admin?"사업주 관리 화면":tr("근로자 화면");
+el("roleTitle").textContent=admin?tr("사업주 관리 화면"):tr("근로자 화면");
 el("companyTitle").textContent=e.company?.name||"사업장";
 el("memberName").textContent=e.name;
 el("managerHome").hidden=!admin;
@@ -1660,11 +1661,11 @@ async function expiredScreen(e){
 }
 async function openSubscription(){const e=member();const sub=await rpc('get_subscription_status',{p_workplace_id:e.workplace_id});openPanel('이용기간 및 결제');text(panel,sub.lifetime_free?'평생 무료':('이용 만료: '+dateTime(sub.paid_ends_at||sub.trial_ends_at)));if(!sub.lifetime_free){text(panel,'연간 이용요금: '+won(await rpc('get_annual_price',{})));text(panel,'계좌이체: 운영자에게 입금 및 승인 문의');text(panel,'카드결제: 준비 중');}closeButton();}
 async function openPlatform(){
- openPanel('최고관리자');const price=field(panel,'연간 이용요금','number',await rpc('get_annual_price',{}));
+ openPanel('최고관리자');const price=field(panel,'연간 이용요금','number',await rpc('get_annual_price',{}));text(panel,won(Number(price.value)));
  button(panel,'이용요금 변경',async()=>{const n=integer(price,1);if(!confirm('이용요금을 '+won(n)+'으로 변경하시겠습니까?'))return;await rpc('set_annual_price',{p_price:n});await openPlatform();});
  const rows=await rpc('admin_get_workplaces',{});text(panel,'사업장 '+rows.length+'개','h3');
- for(const w of rows){const c=card(panel);text(c,w.workplace_name,'h3');text(c,'근로자 '+w.employee_count+'명 / '+(w.lifetime_free?'평생 무료':w.status));text(c,w.access_allowed?'이용 가능':'이용 제한');if(w.paid_ends_at||w.trial_ends_at)text(c,dateTime(w.paid_ends_at||w.trial_ends_at));
- const a=choice(c,'이용 관리',[['suspend','정지'],['restore','정지 해제'],['lifetime_free','평생 무료 지정'],['remove_lifetime_free','평생 무료 해제']]);button(c,'적용',async()=>{if(!confirm(w.workplace_name+' 설정을 변경하시겠습니까?'))return;await rpc('admin_set_workplace_access',{p_workplace_id:w.workplace_id,p_action:a.value});await openPlatform();},'gray');
+ for(const w of rows){const c=card(panel);text(c,w.workplace_name,'h3');text(c,'근로자 '+w.employee_count+'명 / '+(w.lifetime_free?'평생 무료':w.status));text(c,w.access_allowed?'이용 가능':'이용 제한');if(w.lifetime_free)text(c,'이용기간 무제한');else if(w.paid_ends_at||w.trial_ends_at)text(c,dateTime(w.paid_ends_at||w.trial_ends_at));
+ const a=choice(c,'이용 관리',[['','선택하세요'],['suspend','정지'],['restore','정지 해제'],['lifetime_free','평생 무료 지정'],['remove_lifetime_free','평생 무료 해제']]);button(c,'적용',async()=>{if(!a.value)return;if(!confirm(w.workplace_name+' / '+a.options[a.selectedIndex].textContent+' — 적용하시겠습니까?'))return;await rpc('admin_set_workplace_access',{p_workplace_id:w.workplace_id,p_action:a.value});await openPlatform();},'gray');
  if(!w.lifetime_free&&w.status!=='suspended'){const ref=field(c,'입금 확인 고유번호','text');const amount=field(c,'실제 입금액','number',price.value);button(c,'계좌이체 승인',async()=>{const n=integer(amount,1);if(!ref.value.trim())throw new Error('입금 확인 번호를 입력하세요.');if(!confirm('실제 입금 확인 완료: '+won(n)+' 승인하시겠습니까?'))return;await rpc('approve_subscription_payment',{p_workplace_id:w.workplace_id,p_payment_reference:ref.value.trim(),p_amount:n,p_payment_method:'bank_transfer'});await openPlatform();});}}
  const payments=await rpc('admin_get_payments',{});text(panel,'전체 결제 내역','h3');text(panel,'총 승인액: '+won(payments.reduce((a,p)=>a+Number(p.amount),0)));for(const p of payments){const c=card(panel);text(c,p.workplace_name+' / '+won(p.amount));text(c,p.payment_method+' / '+dateTime(p.approved_at));text(c,p.payment_reference);}
  closeButton();
@@ -1673,6 +1674,7 @@ async function checkExpiry(){if(busy||!currentUser||el('dashboard').hidden)retur
 setInterval(()=>{if(!busy&&currentUser&&!el('dashboard').hidden)checkExpiry().catch(console.warn);},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkExpiry().catch(console.warn);});
 
+Object.assign(workerTranslations,{"사업주 관리 화면": ["Quản lý của chủ lao động", "หน้าจอนายจ้าง", "ໜ້າຈັດການນາຍຈ້າງ", "ផ្ទាំងគ្រប់គ្រងនិយោជក"], "오늘의 근무 현황": ["Tình hình làm việc hôm nay", "สถานะการทำงานวันนี้", "ສະຖານະວຽກມື້ນີ້", "ស្ថានភាពការងារថ្ងៃនេះ"], "재직 직원": ["Nhân viên hiện tại", "พนักงานปัจจุบัน", "ພະນັກງານປັດຈຸບັນ", "បុគ្គលិកបច្ចុប្បន្ន"], "근무 중": ["Đang làm việc", "กำลังทำงาน", "ກຳລັງເຮັດວຽກ", "កំពុងធ្វើការ"], "퇴근 완료": ["Đã tan ca", "ลงเวลาออกแล้ว", "ລົງເວລາອອກແລ້ວ", "បានចេញពីធ្វើការ"], "미출근": ["Chưa đến làm", "ยังไม่เข้างาน", "ຍັງບໍ່ເຂົ້າວຽກ", "មិនទាន់ចូលធ្វើការ"], "관리 메뉴": ["Menu quản lý", "เมนูจัดการ", "ເມນູຈັດການ", "ម៉ឺនុយគ្រប់គ្រង"], "입사·퇴사 관리": ["Quản lý tuyển dụng và nghỉ việc", "จัดการเข้าและออกงาน", "ຈັດການຮັບເຂົ້າ ແລະ ລາອອກ", "គ្រប់គ្រងការចូលនិងលាឈប់"], "고정 QR코드": ["Mã QR cố định", "รหัส QR คงที่", "ລະຫັດ QR ຄົງທີ່", "កូដ QR ថេរ"], "출퇴근 관리": ["Quản lý chấm công", "จัดการเวลาเข้าออก", "ຈັດການເວລາເຂົ້າອອກ", "គ្រប់គ្រងវត្តមាន"], "급여 관리": ["Quản lý lương", "จัดการค่าจ้าง", "ຈັດການຄ່າຈ້າງ", "គ្រប់គ្រងប្រាក់ឈ្នួល"], "캘린더": ["Lịch", "ปฏิทิน", "ປະຕິທິນ", "ប្រតិទិន"], "설정": ["Cài đặt", "ตั้งค่า", "ຕັ້ງຄ່າ", "ការកំណត់"], "최고관리자": ["Quản trị viên cấp cao", "ผู้ดูแลระบบสูงสุด", "ຜູ້ບໍລິຫານສູງສຸດ", "អ្នកគ្រប់គ្រងជាន់ខ្ពស់"], "연간 이용요금": ["Phí sử dụng hàng năm", "ค่าบริการรายปี", "ຄ່າບໍລິການລາຍປີ", "ថ្លៃសេវាប្រចាំឆ្នាំ"], "이용요금 변경": ["Đổi phí sử dụng", "เปลี่ยนค่าบริการ", "ປ່ຽນຄ່າບໍລິການ", "ប្តូរថ្លៃសេវា"], "평생 무료": ["Miễn phí trọn đời", "ฟรีตลอดชีพ", "ຟຣີຕະຫຼອດຊີວິດ", "ឥតគិតថ្លៃពេញមួយជីវិត"], "이용기간 무제한": ["Không giới hạn thời hạn", "ไม่จำกัดระยะเวลา", "ບໍ່ຈຳກັດໄລຍະເວລາ", "មិនកំណត់រយៈពេល"], "이용 가능": ["Có thể sử dụng", "ใช้งานได้", "ໃຊ້ງານໄດ້", "អាចប្រើបាន"], "이용 제한": ["Hạn chế sử dụng", "จำกัดการใช้งาน", "ຈຳກັດການໃຊ້ງານ", "កំណត់ការប្រើប្រាស់"], "이용 관리": ["Quản lý truy cập", "จัดการสิทธิ์ใช้งาน", "ຈັດການການໃຊ້ງານ", "គ្រប់គ្រងសិទ្ធិប្រើប្រាស់"], "선택하세요": ["Vui lòng chọn", "กรุณาเลือก", "ກະລຸນາເລືອກ", "សូមជ្រើសរើស"], "정지": ["Đình chỉ", "ระงับ", "ລະງັບ", "ផ្អាក"], "정지 해제": ["Bỏ đình chỉ", "ยกเลิกการระงับ", "ຍົກເລີກການລະງັບ", "ដោះការផ្អាក"], "평생 무료 지정": ["Đặt miễn phí trọn đời", "ตั้งใช้ฟรีตลอดชีพ", "ກຳນົດຟຣີຕະຫຼອດຊີວິດ", "កំណត់ឥតគិតថ្លៃពេញមួយជីវិត"], "평생 무료 해제": ["Hủy miễn phí trọn đời", "ยกเลิกฟรีตลอดชีพ", "ຍົກເລີກຟຣີຕະຫຼອດຊີວິດ", "លុបការឥតគិតថ្លៃពេញមួយជីវិត"], "적용": ["Áp dụng", "นำไปใช้", "ນຳໃຊ້", "អនុវត្ត"], "전체 결제 내역": ["Toàn bộ lịch sử thanh toán", "ประวัติการชำระเงินทั้งหมด", "ປະຫວັດການຊຳລະທັງໝົດ", "ប្រវត្តិទូទាត់ទាំងអស់"], "이용기간 및 결제": ["Thời hạn và thanh toán", "ระยะเวลาและการชำระเงิน", "ໄລຍະເວລາ ແລະ ການຊຳລະ", "រយៈពេលនិងការទូទាត់"]});
 run(refresh);
 </script>
 <script>
