@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+]<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -165,7 +165,7 @@ header{position:relative}#headerBell{position:absolute;right:12px;top:12px;width
 <button class="gray" onclick="run(openSettings,this)" data-ko="내 계정 설정">내 계정 설정</button>
 </section>
 </main>
-<footer>© 2026 GLOBAL WORK · V3.2</footer>
+<footer>© 2026 GLOBAL WORK · V3.2.1</footer>
 
 <script>
 const APP_URL="https://global-work-kr.github.io/global-work/";
@@ -391,6 +391,14 @@ if(v==null)return tr("확인 필요");
 const n=Number(v);if(!Number.isFinite(n)||n<0)return tr("확인 필요");
 const units={ko:["시간","분"],en:[" h"," min"],vi:[" giờ"," phút"],th:[" ชม."," นาที"],lo:[" ຊົ່ວໂມງ"," ນາທີ"],km:[" ម៉ោង"," នាទី"]}[uiLang]||["시간","분"];
 return Math.floor(n/60)+units[0]+" "+(n%60)+units[1];
+}
+
+function attendanceOffset(v,kind){
+const n=Math.max(0,Math.trunc(Number(v)));const h=Math.floor(n/60),m=n%60;
+const units={ko:["시간","분"],en:[" h"," min"],vi:[" giờ"," phút"],th:[" ชม."," นาที"],lo:[" ຊົ່ວໂມງ"," ນາທີ"],km:[" ម៉ោង"," នាទី"]}[uiLang]||["시간","분"];
+const d=[h?h+units[0]:"",m?m+units[1]:""].filter(Boolean).join(" ")||"0"+units[1];
+const labels={ko:[" 후 출근"," 전 퇴근"],en:[" after scheduled start"," before scheduled end"],vi:[" vào làm muộn"," tan làm sớm"],th:[" เข้างานช้า"," ออกงานก่อนเวลา"],lo:[" ເຂົ້າວຽກຊ້າ"," ອອກວຽກກ່ອນເວລາ"],km:[" ចូលធ្វើការយឺត"," ចេញពីការងារមុនម៉ោង"]};
+return d+(labels[uiLang]||labels.ko)[kind==="late"?0:1];
 }
 
 function integer(input,min=0){
@@ -971,6 +979,7 @@ for(let offset=0;;offset+=500){
 const batch=check(await db.from("attendance").select("id,employee_id,work_date,clock_in,clock_out,break_minutes,hourly_wage_snapshot").eq("employee_id",x.employee_id).gte("work_date",first).lt("work_date",last).order("work_date").order("id").range(offset,offset+499));
 records.push(...batch);if(batch.length<500)break;
 }
+if(!records.length)text(details,({ko:"근무 기록이 없습니다.",en:"No attendance records.",vi:"Không có dữ liệu chấm công.",th:"ไม่มีบันทึกการเข้างาน",lo:"ບໍ່ມີບັນທຶກເຂົ້າວຽກ",km:"មិនមានកំណត់ត្រាវត្តមាន"})[uiLang]);
 let sum=0,mins=0,valid=true;const wages=new Set();
 for(const r of records){
 const d=card(details);text(d,r.work_date,"strong");
@@ -1079,8 +1088,8 @@ closeButton();
 }
 
 const statusLabels={
-normal:"정상",working:"근무 중",late:"지각",
-early_leave:"조퇴",late_and_early:"지각 및 조퇴",
+normal:"정상",working:"근무 중",late:"기준시간 후 출근",
+early_leave:"기준시간 전 퇴근",late_and_early:"기준시간 후 출근 및 전 퇴근",
 waiting:"출근 대기",not_arrived:"미출근",
 missing_clock_out:"퇴근 누락",
 absent_confirmed:"결근 확정",
@@ -1127,8 +1136,8 @@ text(c,tr("출근")+": "+(clock(x.clock_in)||"-"));
 text(c,tr("퇴근")+": "+(clock(x.clock_out)||"-"));
 text(c,"상태: "+(statusLabels[x.attendance_status]||x.attendance_status));
 
-if(x.late_minutes>0)text(c,"지각 "+x.late_minutes+"분");
-if(x.early_leave_minutes>0)text(c,"조퇴 "+x.early_leave_minutes+"분");
+if(x.late_minutes>0)text(c,attendanceOffset(x.late_minutes,"late"));
+if(x.early_leave_minutes>0)text(c,attendanceOffset(x.early_leave_minutes,"early"));
 
 const r=records.find(a=>a.employee_id===x.employee_id);
 
@@ -1464,6 +1473,17 @@ async function updateHeaderUnread(workplaceId){
 try{displayUnread(await rpc("get_unread_notification_count",{p_workplace_id:workplaceId}));}
 catch(e){displayUnread(null);el("headerUnread").textContent="—";console.warn("Notification count unavailable",e);}
 }
+function attendanceNotification(r){
+const title=String(r.title||""), message=String(r.message||"");
+const match=message.match(/^(.*?)\s*(\d+)분\s*(지각|조퇴)했습니다\.?$/);
+const kind=match?(match[3]==="지각"?"late":"early"):(title==="지각 알림"?"late":title==="조퇴 알림"?"early":null);
+if(!kind)return {title,message};
+const titles={ko:["후 출근 알림","전 퇴근 알림"],en:["Late arrival notice","Early departure notice"],vi:["Thông báo vào làm muộn","Thông báo tan làm sớm"],th:["แจ้งเข้างานช้า","แจ้งออกงานก่อนเวลา"],lo:["ແຈ້ງເຂົ້າວຽກຊ້າ","ແຈ້ງອອກວຽກກ່ອນເວລາ"],km:["ជូនដំណឹងចូលធ្វើការយឺត","ជូនដំណឹងចេញពីការងារមុនម៉ោង"]};
+let body=message;
+if(match){const name=match[1].replace(/님이\s*$/,"").trim(); const offset=attendanceOffset(Number(match[2]),kind);body=uiLang==="ko"?name+"님이 "+offset+"했습니다.":name+": "+offset;}
+return {title:(titles[uiLang]||titles.ko)[kind==="late"?0:1],message:body};
+}
+
 async function openNotifications(){
 const e=manager();
 openPanel("알림 관리");
@@ -1490,8 +1510,9 @@ if(!rows.length)text(result,"알림이 없습니다.");
 for(const r of rows){
 const c=card(result);
 
-text(c,(r.is_read?"":"● ")+r.title,"strong");
-text(c,r.message);
+const notice=attendanceNotification(r);
+text(c,(r.is_read?"":"● ")+notice.title,"strong");
+text(c,notice.message);
 text(c,dateTime(r.created_at),"small");
 
 if(!r.is_read){
